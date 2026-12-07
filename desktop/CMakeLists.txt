@@ -4,6 +4,9 @@ project(PedalLabDesktop VERSION 0.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+if(MSVC)
+  add_compile_options(/utf-8) # sorgenti UTF-8: testi italiani con accenti
+endif()
 
 include(cmake/Dependencies.cmake)
 
@@ -20,7 +23,8 @@ file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/dsp/*.cpp src/preset/*.cpp)
 add_library(pedallab_core STATIC ${CORE_SOURCES} src/core_placeholder.cpp)
 target_include_directories(pedallab_core PUBLIC src)
 target_link_libraries(pedallab_core
-  PUBLIC juce::juce_dsp juce::juce_audio_formats NeuralAmpModelerCore
+  # WHOLE_ARCHIVE: NAM registra le architetture con inizializzatori statici che il linker altrimenti scarta.
+  PUBLIC juce::juce_dsp juce::juce_audio_formats "$<LINK_LIBRARY:WHOLE_ARCHIVE,NeuralAmpModelerCore>"
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 target_compile_definitions(pedallab_core PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=0)
 

@@ -1,5 +1,6 @@
 #include "IrBlock.h"
 #include <algorithm>
+#include "Text.h"
 
 void IrBlock::prepare(double sr, int block)
 {
@@ -19,7 +20,7 @@ LoadResult IrBlock::load(const juce::File& file)
     std::unique_ptr<juce::AudioFormatReader> reader(fm.createReaderFor(file));
     if (reader == nullptr || reader->lengthInSamples <= 0)
     {
-        r.message = "\"" + file.getFileName() + "\" non è un file audio valido";
+        r.message = "\"" + file.getFileName() + tr("\" non è un file audio valido");
         return r;
     }
     const int len = (int) std::min<juce::int64>(reader->lengthInSamples, (juce::int64) reader->sampleRate * 20);

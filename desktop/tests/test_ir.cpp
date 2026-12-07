@@ -88,7 +88,7 @@ TEST_CASE("ir: invalid file keeps previous ir")
     REQUIRE(ir.load(makeImpulseWav()).ok);
     const auto r = ir.load(makeNotAudio());
     REQUIRE_FALSE(r.ok);
-    REQUIRE(r.message.contains("non è un file audio valido"));
+    REQUIRE(r.message.contains(juce::String::fromUTF8("non è un file audio valido")));
     REQUIRE(ir.hasIr());
 }
 
