@@ -24,7 +24,7 @@ add_library(pedallab_core STATIC ${CORE_SOURCES} src/core_placeholder.cpp)
 target_include_directories(pedallab_core PUBLIC src)
 target_link_libraries(pedallab_core
   # WHOLE_ARCHIVE: NAM registra le architetture con inizializzatori statici che il linker altrimenti scarta.
-  PUBLIC juce::juce_dsp juce::juce_audio_formats "$<LINK_LIBRARY:WHOLE_ARCHIVE,NeuralAmpModelerCore>"
+  PUBLIC juce::juce_dsp juce::juce_audio_formats juce::juce_audio_processors "$<LINK_LIBRARY:WHOLE_ARCHIVE,NeuralAmpModelerCore>"
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 target_compile_definitions(pedallab_core PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=0)
 
