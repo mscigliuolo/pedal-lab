@@ -26,6 +26,13 @@ Ingresso → Noise gate → NAM → IR → EQ 5 bande → Delay → Riverbero �
 
 Controllo pedaliere MIDI/USB, blocchi drive/ampli/cab/modulazioni, ordine della catena modificabile, ricampionamento dei modelli NAM, schede Riferimenti/Guida dentro l'app, firma digitale dell'installer.
 
+## Aggiunte richieste (2026-12-07, dopo l'approvazione)
+
+- **Interfaccia vera e propria in una fase dedicata**, dopo il motore audio. Nell'MVP la UI è solo funzionale.
+- **UI adattiva** a PC, tablet e telefono (layout responsive, controlli usabili al tocco).
+- **Telefono/tablet come telecomando** (Piano 5): l'app sul PC serve la stessa UI sulla rete locale (HTTP + WebSocket), installabile sul telefono come web app; il bridge del Task 10 va progettato in modo che gli stessi messaggi viaggino sia dentro la WebView sia via rete.
+- **App mobile completa** (iOS/Android con motore audio): da valutare dopo, piano separato.
+
 ## Requisiti di qualità
 
 - Nessun crash o silenzio caricando file sbagliati: errore chiaro, il modello precedente resta attivo.
