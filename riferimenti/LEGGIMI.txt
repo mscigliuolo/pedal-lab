@@ -1,0 +1,2 @@
+Metti qui trascrizioni di video, appunti e link sugli effetti (file .txt o .md).
+Verranno usati per costruire preset di partenza e per tarare il catalogo dei blocchi.

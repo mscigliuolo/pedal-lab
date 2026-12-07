@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedal Lab</title>
+<style>
+/* ===== Pedal Lab v2 — "Studio hardware" =====
+   Solo font di sistema: l'app resta 100% offline. */
+:root{
+  --bg:#0d0d0f;--bg2:#121215;
+  --panel:#18181b;--panel-hi:#1f1f23;--panel2:#26262b;
+  --line:#2c2c32;--line-hi:#3a3a42;
+  --text:#ece7dc;--muted:#8f8b84;--dim:#5f5c57;
+  --accent:#ffb547;--accent-ink:#1a1206;--accent-glow:#ffb54755;
+  --lcd:#0a0b09;--lcd-text:#ffc66b;
+  --ok:#5fd39a;--warn:#ffc552;--err:#ff5d52;
+  --f-ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --f-label:Bahnschrift,"DIN Alternate","Arial Narrow",system-ui,sans-serif;
+  --f-mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;color:var(--text);font:14px/1.5 var(--f-ui);
+  background:
+    radial-gradient(1200px 500px at 15% -10%,#2a2118 0%,transparent 60%),
+    radial-gradient(900px 400px at 100% 0%,#181c24 0%,transparent 55%),
+    var(--bg)}
+::selection{background:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- Header: frontale del rack ---- */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:10px 20px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#202024,#151518);border-bottom:1px solid #000;
+  box-shadow:inset 0 1px 0 #ffffff12,0 6px 20px #0008}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:30px;height:30px;flex:none}
+header h1{margin:0;font:600 19px/1 var(--f-label);letter-spacing:3px;font-stretch:condensed}
+header h1 span{color:var(--accent);text-shadow:0 0 12px var(--accent-glow)}
+.brand small{display:block;font:10px/1 var(--f-label);letter-spacing:2px;color:var(--dim);margin-top:4px;text-transform:uppercase}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;padding:3px;background:#0b0b0d;border:1px solid #000;border-radius:9px;box-shadow:inset 0 1px 3px #000c,0 1px 0 #ffffff0d}
+.tabs button{position:relative;border:0;background:transparent;border-radius:6px;padding:7px 14px 7px 24px;
+  font:500 12px/1 var(--f-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.tabs button::before{content:"";position:absolute;left:10px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#3a2c18;box-shadow:inset 0 0 1px #000}
+.tabs button:hover{color:var(--text);background:#ffffff08;border:0}
+.tabs button.on{background:linear-gradient(180deg,#2c2c31,#232327);color:var(--text);font-weight:600;box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #000}
+.tabs button.on::before{background:var(--accent);box-shadow:0 0 6px var(--accent),0 0 12px var(--accent-glow)}
+
+/* ---- Controlli ---- */
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:linear-gradient(180deg,#2b2b30,#222226);border:1px solid #0a0a0b;border-radius:7px;padding:6px 12px;cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #0009;transition:color .12s,border-color .12s,transform .05s}
+button:hover{border-color:var(--accent);color:#fff}
+button:active{transform:translateY(1px);box-shadow:inset 0 1px 2px #0009}
+button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger:hover{border-color:var(--err);color:var(--err)}
+select,input[type=text],input[type=number],textarea{background:var(--lcd);border:1px solid #000;border-radius:7px;padding:7px 10px;
+  box-shadow:inset 0 1px 3px #000c,0 1px 0 #ffffff0a;transition:border-color .12s}
+select:hover,input[type=text]:hover,input[type=number]:hover,textarea:hover{border-color:var(--line-hi)}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 1px 3px #000c,0 0 0 3px var(--accent-glow)}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+textarea{width:100%;min-height:70px;resize:vertical}
+input[type=file]{font:13px var(--f-ui);color:var(--muted);text-transform:none;letter-spacing:0}
+input[type=file]::file-selector-button{margin-right:10px;padding:6px 12px;border-radius:7px;border:1px solid #0a0a0b;color:var(--text);cursor:pointer;
+  background:linear-gradient(180deg,#2b2b30,#222226);box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #0009;font:inherit}
+input[type=file]::file-selector-button:hover{border-color:var(--accent)}
+code{font:12px var(--f-mono);color:var(--lcd-text);background:var(--lcd);padding:1px 5px;border-radius:4px}
+
+/* ---- Layout e pannelli ---- */
+main{flex:1;width:100%;padding:20px;max-width:1360px;margin:0 auto}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px}
+.layout>*{min-width:0}
+@media(max-width:800px){.layout{grid-template-columns:1fr}main{padding:16px}}
+.panel{position:relative;background:linear-gradient(180deg,var(--panel-hi),var(--panel));border:1px solid #000;border-radius:var(--r);padding:16px;
+  box-shadow:inset 0 1px 0 #ffffff10,0 10px 30px #0006}
+/* viti agli angoli */
+.panel::before,.panel::after{content:"";position:absolute;top:7px;width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#55555c,#1c1c20);opacity:.7}
+.panel::before{left:7px}.panel::after{right:7px}
+.panel h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font:600 11px/1 var(--f-label);letter-spacing:2.2px;text-transform:uppercase;color:var(--muted)}
+.panel h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line-hi),transparent)}
+
+/* ---- Libreria preset ---- */
+.plist{list-style:none;margin:10px -4px;padding:0 4px;max-height:60vh;overflow:auto}
+.plist li{position:relative;padding:9px 10px 9px 14px;border-radius:7px;cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+.plist li::before{content:"";position:absolute;left:5px;top:12px;bottom:12px;width:2px;border-radius:2px;background:transparent}
+.plist li:hover{background:#ffffff07}
+.plist li.on{background:linear-gradient(90deg,#ffb5471a,#ffb54705);border-color:#ffb54733}
+.plist li.on::before{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.plist .pn{font-weight:500}
+.plist .tg{font:11px var(--f-label);letter-spacing:.4px;color:var(--muted);margin-top:2px}
+
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:5px;font:500 10.5px/1.2 var(--f-label);letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+label.f input,label.f select,label.f textarea{color:var(--text);font:14px/1.4 var(--f-ui);letter-spacing:0;text-transform:none}
+
+/* ---- Catena del segnale: pedaliera ---- */
+.chain{display:flex;gap:0;overflow-x:auto;padding:18px 12px 16px;align-items:stretch;border-radius:8px;
+  background:repeating-linear-gradient(90deg,#0000 0 22px,#ffffff05 22px 23px),linear-gradient(180deg,#0c0c0e,#121215);
+  box-shadow:inset 0 2px 8px #000c,inset 0 -1px 0 #ffffff08}
+.blk{position:relative;flex:none;width:128px;min-height:150px;border-radius:10px;padding:22px 10px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--c) 38%,#26262a) 0%,color-mix(in srgb,var(--c) 16%,#18181b) 70%);
+  border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff26,inset 0 -2px 0 #0006,0 8px 16px #0009;
+  transition:transform .12s,box-shadow .12s,opacity .2s,filter .2s}
+.blk:hover{transform:translateY(-2px)}
+/* LED di stato */
+.blk::before{content:"";position:absolute;top:9px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;
+  background:#ff3b2f;box-shadow:0 0 6px #ff3b2f,0 0 14px #ff3b2f88,inset 0 -1px 1px #0006}
+.blk.off::before{background:#3a1512;box-shadow:inset 0 1px 2px #000}
+.blk.off{filter:saturate(.25) brightness(.7)}
+.blk.on{box-shadow:inset 0 1px 0 #ffffff26,0 0 0 2px var(--accent),0 0 22px var(--accent-glow),0 8px 16px #0009}
+.blk .t{font:700 15px/1 var(--f-label);letter-spacing:2px;text-transform:uppercase;color:#fff;text-align:center;text-shadow:0 1px 0 #0008}
+.blk .m{font:11px/1.3 var(--f-mono);color:#ffffffc0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:#0007;border-radius:4px;padding:3px 5px;box-shadow:inset 0 1px 2px #000a}
+.blk .ctl{display:flex;justify-content:center;gap:4px;margin-top:auto;padding-top:8px}
+.blk .ctl button{width:24px;height:24px;padding:0;font-size:11px;line-height:1;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#6a6a72,#2a2a2e 70%);border:1px solid #000;color:#ddd;box-shadow:0 2px 3px #000a,inset 0 1px 0 #ffffff30}
+.blk .ctl button:first-child{width:28px;height:28px;margin-top:-2px;font-size:13px;background:radial-gradient(circle at 40% 35%,#c9c9cf,#6b6b72 60%,#3a3a3f)}
+.blk .ctl button:first-child{color:#111}
+.blk .ctl button:hover{color:var(--accent)}
+.blk .ctl button.danger:hover{color:var(--err)}
+/* cavo patch tra i pedali */
+.arrow{flex:none;align-self:center;width:26px;height:6px;font-size:0;border-radius:3px;
+  background:linear-gradient(180deg,#3a3a40,#1a1a1d);box-shadow:0 1px 2px #000}
+
+/* ---- Parametri: fader + display LCD ---- */
+.prm{display:grid;grid-template-columns:130px 1fr 92px;gap:14px;align-items:center;padding:7px 0;border-bottom:1px dashed #ffffff0a}
+.prm:last-child{border-bottom:0}
+.prm>span{font:500 12px var(--f-label);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.prm input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer}
+.prm input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#3a2a12,#5a3d12);box-shadow:inset 0 1px 2px #000,0 1px 0 #ffffff10}
+.prm input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#3a2a12;box-shadow:inset 0 1px 2px #000}
+.prm input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.prm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-8px;border-radius:3px;border:1px solid #000;
+  background:linear-gradient(90deg,#9a9aa2,#e4e4ea 45%,#8a8a92);box-shadow:0 2px 4px #000c,inset 0 0 0 1px #ffffff40}
+.prm input[type=range]::-moz-range-thumb{width:14px;height:22px;border-radius:3px;border:1px solid #000;background:linear-gradient(90deg,#9a9aa2,#e4e4ea 45%,#8a8a92)}
+.prm input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent-glow),0 2px 4px #000c}
+.prm output{font:13px/1 var(--f-mono);text-align:right;font-variant-numeric:tabular-nums;color:var(--lcd-text);background:var(--lcd);
+  border:1px solid #000;border-radius:5px;padding:6px 8px;text-shadow:0 0 6px #ffb54777;box-shadow:inset 0 1px 3px #000}
+@media(max-width:600px){.prm{grid-template-columns:1fr 84px}.prm>span{grid-column:1/-1}.prm input[type=range]{grid-column:1}}
+
+/* ---- Avvisi ---- */
+.warn{position:relative;padding:8px 12px 8px 30px;border-radius:7px;margin:6px 0;font-size:13px;border:1px solid}
+.warn::before{content:"";position:absolute;left:12px;top:13px;width:7px;height:7px;border-radius:50%}
+.warn.err{background:#ff5d5212;border-color:#ff5d5233}.warn.err::before{background:var(--err);box-shadow:0 0 8px var(--err)}
+.warn.warn{background:#ffc55210;border-color:#ffc55230}.warn.warn::before{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.warn.ok{background:#5fd39a10;border-color:#5fd39a30}.warn.ok::before{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.warn.info{background:#6c8cf010;border-color:#6c8cf030}.warn.info::before{background:#8fa8ff;box-shadow:0 0 8px #8fa8ff}
+.warn .src{display:block;margin-top:3px;font-size:11.5px;color:var(--muted)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.warn .src a{color:var(--muted);border-bottom:1px dotted var(--dim)}.warn .src a:hover{color:var(--accent);text-decoration:none}
+
+/* ---- Riferimenti ---- */
+.rbar{display:grid;grid-template-columns:minmax(0,1fr) 170px 190px auto;gap:10px;align-items:end}
+@media(max-width:800px){.rbar{grid-template-columns:1fr 1fr}.rbar>label:first-child{grid-column:1/-1}}
+.rbar input[type=text]{width:100%;font-size:15px;padding:10px 12px}
+.rstat{font:12px var(--f-mono);color:var(--muted);margin:12px 0 4px}
+.ref{padding:14px 0;border-bottom:1px solid var(--line)}
+.ref:last-child{border-bottom:0}
+.ref-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ref-h a{font-weight:600;color:var(--text);font-size:15px}.ref-h a:hover{color:var(--accent)}
+.ref-m{font:11.5px var(--f-mono);color:var(--muted)}
+.ref-tags{margin:6px 0}
+.ref-tags .pill{background:var(--panel2);color:var(--muted);font-weight:500;letter-spacing:.6px;border:1px solid var(--line)}
+.snip{margin:6px 0;padding:6px 10px;border-left:2px solid var(--line-hi);color:#cfc9bd;font-size:13px;line-height:1.55}
+.snip .tc{display:inline-block;min-width:38px;font:600 11px var(--f-mono);color:var(--lcd-text);background:var(--lcd);border-radius:4px;padding:1px 6px;margin-right:6px;text-align:center}
+mark{background:#ffb54733;color:#ffe2b3;border-radius:2px;padding:0 1px}
+details.sets{margin-top:6px;font-size:12.5px}
+details.sets summary{cursor:pointer;color:var(--muted);font:500 11px var(--f-label);letter-spacing:1.2px;text-transform:uppercase}
+details.sets li{margin:3px 0;color:#cfc9bd}
+.ref .row{margin-top:8px}
+.loader{display:flex;align-items:center;gap:12px;padding:30px 4px;color:var(--muted)}
+.loader::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* ---- Guida ---- */
+.guide{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px}
+.guide>*{min-width:0}
+@media(max-width:860px){.guide{grid-template-columns:1fr}}
+.gnav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.gnav li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.gnav li:hover{background:#ffffff07}
+.gnav li.on{background:linear-gradient(90deg,#ffb5471a,#ffb54705);border-color:#ffb54733}
+.gnav .n{font:600 12px/1.6 var(--f-mono);color:var(--dim)}.gnav li.on .n{color:var(--accent)}
+.gnav .t{font-weight:500;line-height:1.3}.gnav .k{font:10.5px var(--f-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.art{max-width:820px;margin:0 auto;padding:6px 10px 10px;animation:artin .35s ease-out}
+@keyframes artin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.art .kick{font:600 11px var(--f-label);letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.art h1{font:600 30px/1.15 var(--f-label);letter-spacing:.5px;margin:6px 0 8px;text-wrap:balance}
+.art .meta{font:12px var(--f-mono);color:var(--muted);margin-bottom:18px}
+.art h3{font:600 15px var(--f-label);letter-spacing:1.4px;text-transform:uppercase;color:var(--text);margin:30px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.art p,.art li{font-size:15px;line-height:1.7;color:#ddd7cb}
+.art li{margin:4px 0}
+.art .lead{font-size:17px;line-height:1.65;color:var(--text)}
+.art b{color:#fff;font-weight:600}
+.g-note,.g-warn{padding:12px 14px;border-radius:8px;border:1px solid #ffb54733;background:#ffb5470d;font-size:14px!important}
+.g-warn{border-color:#ff5d5240;background:#ff5d520f}
+.g-formula{font:14px/1.9 var(--f-mono);color:var(--lcd-text);background:var(--lcd);border:1px solid #000;border-radius:8px;padding:12px 16px;margin:10px 0;box-shadow:inset 0 2px 6px #000}
+.g-formula b{color:#fff}
+.g-table{margin:10px 0}.g-table td,.g-table th{font-size:13.5px}
+.g-fig{margin:22px 0;padding:14px;border-radius:10px;background:linear-gradient(180deg,#0c0c0e,#121215);border:1px solid #000;box-shadow:inset 0 2px 8px #000a}
+.g-fig figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center}
+.g-fig-sm .g-svg{max-height:200px}
+.g-svg{display:block;width:100%;height:auto;overflow:visible}
+.g-svg text{font-family:var(--f-label)}
+.g-cap{fill:var(--text);font-size:13px;font-weight:600;text-anchor:middle;letter-spacing:.5px}
+.g-small{fill:var(--muted);font-size:10.5px;text-anchor:middle}
+.g-left{text-anchor:start}
+.g-box{fill:#1c1c20;stroke:var(--line-hi);stroke-width:1.5}
+.g-hot{stroke:var(--accent);fill:#2a2116}
+.g-wire{stroke:#34343b;stroke-width:4;fill:none;stroke-linecap:round}
+.g-pulse{fill:var(--accent);filter:drop-shadow(0 0 6px var(--accent))}
+.g-wave{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:60 60;opacity:.6}
+.g-ico{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.g-volts text{fill:var(--lcd-text);font:600 11px var(--f-mono);text-anchor:middle}
+.g-grid{stroke:var(--line);stroke-dasharray:4 4;fill:none}
+.g-line{fill:none;stroke-width:2.5;stroke-dasharray:600}
+.g-acc{stroke:var(--accent)}
+.g-hits rect{fill:var(--accent);opacity:.7}
+.g-net circle{fill:#1c1c20;stroke:var(--muted);stroke-width:1.2}.g-net path{stroke:var(--dim);stroke-width:1;fill:none}
+.g-fire{fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent))}
+.g-samples rect{fill:var(--line-hi)}
+.g-window{fill:#ffb54733;stroke:var(--accent)}
+.g-dots circle{fill:var(--lcd-text)}
+.g-timeline{display:grid;gap:2px;margin:18px 0;border-left:2px solid var(--line-hi);padding-left:16px}
+.g-timeline div{position:relative;display:grid;grid-template-columns:88px 1fr;gap:10px;padding:6px 0;opacity:0;animation:tlin .5s ease-out forwards}
+.g-timeline div::before{content:"";position:absolute;left:-22px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.g-timeline b{font:600 13px var(--f-mono);color:var(--lcd-text)}.g-timeline span{font-size:14px;color:#ddd7cb}
+.g-timeline div:nth-child(n){animation-delay:calc(var(--i,0)*90ms)}
+@keyframes tlin{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.g-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+.g-cards>*{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);color:inherit}
+.g-cards b{font-family:var(--f-label);letter-spacing:.6px}.g-cards span{font-size:13px;color:var(--muted)}
+.g-links a{transition:border-color .15s,transform .15s}.g-links a:hover{border-color:var(--accent);transform:translateY(-2px);text-decoration:none}
+.g-code{font:12.5px/1.75 var(--f-mono);color:#c9c4b8;margin:0;white-space:pre;overflow-x:auto}
+.g-code .c{color:var(--dim)}.g-code .k{color:var(--muted)}
+.g-code .a{color:var(--lcd-text);border-radius:3px;animation:codehl 5s infinite;animation-delay:var(--d)}
+@keyframes codehl{0%,12%{background:#ffb54740;color:#fff}20%,100%{background:transparent}}
+.g-src{margin-top:34px;padding-top:14px;border-top:1px solid var(--line)}
+.g-src h4{font:600 11px var(--f-label);letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.g-src li{font-size:13px!important}
+.g-pager{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+.g-widget{margin:22px 0;padding:14px;border-radius:10px;background:linear-gradient(180deg,#0c0c0e,#121215);border:1px solid #000;box-shadow:inset 0 2px 8px #000a}
+.g-widget canvas{display:block;width:100%;height:auto;border-radius:6px;background:var(--lcd)}
+.g-widget .wctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:12px;font:500 11px var(--f-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.g-widget .wctl label{display:flex;align-items:center;gap:8px}
+.g-widget .wctl input[type=range]{width:160px;accent-color:var(--accent)}
+.g-widget .wout{font:12px var(--f-mono);color:var(--lcd-text);text-transform:none;letter-spacing:0}
+.g-widget .wtitle{font:600 11px var(--f-label);letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.g-timeline div,.art{animation:none;opacity:1}.g-code .a{animation:none}}
+
+/* ---- Tabelle, metadati, drop zone, hex ---- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 10.5px var(--f-label);letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+tr:hover td{background:#ffffff04}
+.kv{font-size:12px;color:var(--muted);line-height:1.8}
+.kv b{color:var(--lcd-text);font:500 12px var(--f-mono)}
+.drop{border:2px dashed var(--line-hi);border-radius:var(--r);padding:28px 18px;text-align:center;color:var(--muted);
+  background:repeating-linear-gradient(-45deg,#0000 0 10px,#ffffff03 10px 20px);transition:all .15s}
+.drop.over{border-color:var(--accent);color:var(--text);background:#ffb5470d;box-shadow:0 0 0 4px var(--accent-glow)}
+.hex{font:12px/1.6 var(--f-mono);color:#c9c4b8;background:var(--lcd);border:1px solid #000;border-radius:8px;padding:12px;max-height:55vh;overflow:auto;white-space:pre;box-shadow:inset 0 2px 6px #000}
+.hex b{background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:2px}
+.hex .off{color:var(--dim)}
+.muted{color:var(--muted)}
+.mt{margin-top:14px}
+footer{display:flex;align-items:center;gap:10px;padding:8px 20px;color:var(--muted);font:12px var(--f-mono);border-top:1px solid #000;background:#0a0a0c}
+footer::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
+footer[style*="--err"]::before{background:var(--err);box-shadow:0 0 8px var(--err)}
+.pill{display:inline-block;font:700 10px/1.6 var(--f-label);letter-spacing:1.2px;padding:1px 8px;border-radius:4px;background:var(--accent);color:var(--accent-ink);margin-right:3px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2c2c32;border-radius:5px;border:2px solid var(--bg)}::-webkit-scrollbar-thumb:hover{background:#3a3a42}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="2.5" width="22" height="27" rx="4" fill="#2a2a2f" stroke="#000"/><rect x="5.5" y="3" width="21" height="2" rx="1" fill="#ffffff18"/><circle cx="11" cy="10" r="3.2" fill="#d8d8de" stroke="#000" stroke-width=".8"/><line x1="11" y1="10" x2="11" y2="7.3" stroke="#111" stroke-width="1.2"/><circle cx="21" cy="10" r="3.2" fill="#d8d8de" stroke="#000" stroke-width=".8"/><line x1="21" y1="10" x2="23" y2="8.2" stroke="#111" stroke-width="1.2"/><circle cx="16" cy="16.5" r="1.4" fill="#ffb547"/><circle cx="16" cy="16.5" r="3" fill="#ffb547" opacity=".25"/><circle cx="16" cy="24" r="3.4" fill="#9a9aa2" stroke="#000" stroke-width=".8"/></svg>
+    <div><h1>PEDAL <span>LAB</span></h1><small>Preset · NAM · IR</small></div>
+  </div>
+  <nav class="tabs">
+    <button data-act="tab" data-tab="preset">Preset</button>
+    <button data-act="tab" data-tab="catture">Catture NAM / IR</button>
+    <button data-act="tab" data-tab="dispositivo">Dispositivo</button>
+    <button data-act="tab" data-tab="lab">Laboratorio formato</button>
+    <button data-act="tab" data-tab="riferimenti">Riferimenti</button>
+    <button data-act="tab" data-tab="guida">Guida</button>
+  </nav>
+</header>
+<main id="main"></main>
+<footer id="status">Pronto.</footer>
+<input type="file" id="fileImport" accept=".json" hidden>
+<input type="file" id="fileCap" accept=".nam,.wav" multiple hidden>
+
+<script>
+/* ============ Catalogo blocchi ============ */
+const P=(key,label,min,max,step,def,unit='')=>({key,label,min,max,step,def,unit});
+const K=(k,l,d=50)=>P(k,l,0,100,1,d);
+const AMP=()=>[K('gain','Gain',40),K('bass','Bass'),K('mid','Mid'),K('treble','Treble'),K('presence','Presence'),K('master','Master',60)];
+const CAB=()=>[P('lowcut','Low cut',20,300,5,80,'Hz'),P('highcut','High cut',2000,20000,100,9000,'Hz'),P('level','Level',-24,12,0.5,0,'dB')];
+const DLY=()=>[P('time','Tempo',20,2000,5,380,'ms'),K('feedback','Feedback',30),K('mix','Mix',25)];
+const RVB=()=>[P('decay','Decay',0.1,10,0.1,2,'s'),P('predelay','Pre-delay',0,200,1,20,'ms'),K('tone','Tone'),K('mix','Mix',25)];
+const CATALOG={
+  NR:{label:'Gate',color:'#8b95a7',models:{'Noise Gate':[P('thresh','Soglia',-90,0,1,-60,'dB'),P('release','Rilascio',5,500,5,80,'ms')]}},
+  WAH:{label:'Wah',color:'#d4c24a',models:{'Wah':[K('pos','Posizione'),K('q','Q (risonanza)'),K('level','Level')]}},
+  PITCH:{label:'Pitch',color:'#e0709c',models:{
+    'Harmonizer':[P('shift','Intervallo',-24,24,1,12,'st'),K('mix','Mix'),K('level','Level')],
+    'Octaver':[K('sub','Ottava sotto',50),K('up','Ottava sopra',0),K('dry','Dry',100)],
+    'Whammy':[P('shift','Intervallo',-24,24,1,12,'st'),K('pos','Pedale',0),K('mix','Mix',100)]}},
+  COMP:{label:'Comp',color:'#5aa9e6',models:{
+    'Studio Comp':[P('thresh','Soglia',-60,0,1,-20,'dB'),P('ratio','Ratio',1,20,0.5,4,':1'),P('attack','Attack',1,100,1,10,'ms'),K('level','Level')],
+    'Sustainer':[K('sustain','Sustain',60),K('tone','Tone'),K('level','Level')]}},
+  DRV:{label:'Drive',color:'#e8833a',models:{
+    'Overdrive':[K('gain','Gain',40),K('tone','Tone'),K('level','Level',60)],
+    'Distortion':[K('gain','Gain',65),K('tone','Tone'),K('level','Level')],
+    'Fuzz':[K('fuzz','Fuzz',70),K('tone','Tone'),K('level','Level')],
+    'Clean Boost':[P('boost','Boost',0,20,0.5,6,'dB')]}},
+  AMP:{label:'Amp',color:'#e0b13a',models:{'Clean':AMP(),'Crunch':AMP(),'Lead':AMP(),'High Gain':AMP()}},
+  NAM:{label:'NAM',color:'#c46be0',file:'nam',models:{'NAM Capture':[P('in','Input',-24,24,0.5,0,'dB'),P('out','Output',-24,24,0.5,0,'dB')]}},
+  CAB:{label:'Cab',color:'#b0855a',models:{'1x12 Open':CAB(),'2x12':CAB(),'4x12 Closed':CAB()}},
+  IR:{label:'IR',color:'#a07850',file:'ir',models:{'IR Loader':[P('lowcut','Low cut',20,300,5,80,'Hz'),P('highcut','High cut',2000,20000,100,8000,'Hz'),K('mix','Mix',100),P('level','Level',-24,12,0.5,0,'dB')]}},
+  EQ:{label:'EQ',color:'#5fc49a',models:{'EQ 5 bande':[['b100','100 Hz'],['b400','400 Hz'],['b800','800 Hz'],['b1600','1.6 kHz'],['b3200','3.2 kHz']].map(([k,l])=>P(k,l,-12,12,0.5,0,'dB')).concat([P('level','Level',-12,12,0.5,0,'dB')])}},
+  MOD:{label:'Mod',color:'#4fb3c8',models:{
+    'Chorus':[P('rate','Rate',0.1,10,0.1,1.2,'Hz'),K('depth','Depth'),K('mix','Mix')],
+    'Phaser':[P('rate','Rate',0.1,10,0.1,0.8,'Hz'),K('depth','Depth'),K('feedback','Feedback',30)],
+    'Flanger':[P('rate','Rate',0.1,10,0.1,0.5,'Hz'),K('depth','Depth'),K('feedback','Feedback',40),K('mix','Mix')],
+    'Tremolo':[P('rate','Rate',0.5,15,0.1,5,'Hz'),K('depth','Depth',60)]}},
+  DLY:{label:'Delay',color:'#6c8cf0',models:{'Digital':DLY(),'Analog':DLY(),'Tape':DLY()}},
+  RVB:{label:'Reverb',color:'#8f7cf0',models:{'Room':RVB(),'Hall':RVB(),'Plate':RVB(),'Spring':RVB()}},
+  VOL:{label:'Vol',color:'#9aa1ad',models:{'Volume':[P('level','Level',-40,12,0.5,0,'dB')]}}
+};
+
+/* ============ Conoscenza ricavata dalle trascrizioni (cartella trascrizioni/) ============ */
+// Link sempre al video intero (senza secondi); il minuto resta solo come indicazione nel testo
+const yt=id=>`https://www.youtube.com/watch?v=${id}`;
+const SRC={
+  chain:{t:'La CATENA EFFETTI: in che ordine collegare gli effetti?',ch:'Roby Rocks',id:'4HFGJdGJ3sA'},
+  gp50:{t:'Valeton GP-50: Multieffetto, IR e NAM loader',ch:'Roby Rocks',id:'3cj8Q6NYrzA'},
+  gp5:{t:'VALETON GP-5 | Recensione e Tutorial Completo',ch:'Roby Rocks',id:'olFf2OWKH3c'},
+  smart:{t:'SONICAKE SMART BOX vs VALETON GP-50',ch:'Roby Rocks',id:'MhoteH7E1yE'},
+  shimmer:{t:'Headrush Tutorial 12 - Effetto Shimmer',ch:'Roby Rocks',id:'XyQlbn8UHgA'}
+};
+// Riferimenti discreti: si mostra solo un link al video, senza nome del canale né titolo
+// (pensato per un'eventuale pubblicazione online dello strumento).
+const ref=(k,min)=>({url:yt(SRC[k].id),label:'video di riferimento',min});
+const srcLine=r=>r?`<span class="src"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)} ↗</a>${r.min!=null?` · min ${r.min}`:''}</span>`:'';
+
+/* Profili dispositivo citati nei video. I limiti vengono dalle recensioni: verificali sul manuale. */
+const KNOWN_DEVICES=[
+  {name:'Valeton GP-50',maxBlocks:9,nam:true,ir:true,irRate:44100,irMaxSamples:0,namNoCab:true,maxNam:80,maxIr:20,src:ref('gp50',1),
+   notes:'24 bit / 44,1 kHz. Catena seriale di 9 blocchi, alcuni non spostabili (limite CPU). Fino a 80 profili NAM (blocco "NS" Snaptone, convertiti in un formato più leggero) e 20 IR. Attivando il blocco NAM vengono disattivati AMP e CAB: usa catture NAM con cassa inclusa. File gestiti con Valeton Suite via USB (non è un editor).'},
+  {name:'Valeton GP-5',maxBlocks:9,nam:true,ir:true,irRate:44100,irMaxSamples:0,namNoCab:true,maxNam:30,maxIr:20,src:ref('gp5',19),
+   notes:'24 bit / 44,1 kHz, stesso DSP del GP-50. 30 slot NAM (convertiti in Snaptone: un minimo di degrado) e 20 IR. Attivando Snaptone si disattivano AMP e CAB: servono catture con cassa inclusa.'},
+  {name:'Sonicake Smart Box',maxBlocks:9,nam:true,ir:true,irRate:44100,irMaxSamples:0,namNoCab:true,maxNam:5,maxIr:5,src:ref('smart',133),
+   notes:'24 bit / 44,1 kHz. 9 blocchi in serie, nessun parallelo. 5 profili NAM ("Clone", convertiti) e 5 IR utente. Usando un profilo NAM il blocco IR non è disponibile: servono catture con cassa inclusa.'}
+];
+
+/* Mappa blocchi Pedal Lab -> slot del dispositivo, per l'export "scheda".
+   Ogni slot ospita un solo effetto; se lo slot è occupato si prova il successivo in lista.
+   Smart Box: catena confermata nel video (NR, FX1, OD/DS, AMP, IR, EQ, FX2, DLY, RVB).
+   Valeton GP: PRE, AMP, CAB, NS (Snaptone), MOD, DLY, RVB citati nei video; NR, DST, EQ da verificare. */
+const VALETON_MAP={slots:['NR','PRE','DST','AMP','NS','CAB','EQ','MOD','DLY','RVB'],
+  map:{NR:['NR'],COMP:['PRE'],WAH:['PRE'],PITCH:['PRE','MOD'],DRV:['DST','PRE'],AMP:['AMP'],NAM:['NS'],CAB:['CAB'],IR:['CAB'],EQ:['EQ'],MOD:['MOD'],DLY:['DLY'],RVB:['RVB']},
+  unsure:['NR','DST','EQ'],namLabel:'NS (Snaptone)',irLabel:'CAB → User IR',vol:'P.VOL (volume della patch)'};
+const SMARTBOX_MAP={slots:['NR','FX1','OD/DS','AMP','IR','EQ','FX2','DLY','RVB'],
+  map:{NR:['NR'],COMP:['FX1','FX2'],WAH:['FX1','FX2'],PITCH:['FX1','FX2'],DRV:['OD/DS','FX1'],AMP:['AMP'],NAM:['AMP'],CAB:['IR'],IR:['IR'],EQ:['EQ'],MOD:['FX2','FX1'],DLY:['DLY'],RVB:['RVB']},
+  unsure:[],namLabel:'AMP in modalità Clone (NAM)',irLabel:'IR → User IR',vol:'volume del preset / master'};
+KNOWN_DEVICES[0].layout=VALETON_MAP;KNOWN_DEVICES[1].layout=VALETON_MAP;KNOWN_DEVICES[2].layout=SMARTBOX_MAP;
+
+/* Template di preset ricavati dai video. Ogni voce: [tipo, modello, {parametri}] */
+const TEMPLATES=[
+  {name:'Ordine consigliato (catena di riferimento)',tags:['template','riferimento'],src:ref('chain',4),
+   chain:['NR','COMP',['DRV','Overdrive'],['AMP','Crunch'],['CAB','2x12'],['MOD','Chorus'],'DLY',['RVB','Room'],'VOL'],
+   notes:'Linee guida (non regole) dal video: gate, wah, pitch e accordatore all\'inizio; poi dinamica (compressore prima del drive, gusto personale); nel digitale ampli e cab subito dopo, quindi modulazioni, delay e per ultimo il riverbero (si riverbera il segnale ripetuto, non il contrario). Il volume in fondo funziona da master, all\'inizio come il pot della chitarra.'},
+  {name:'Clean GP-50 (dal tutorial)',tags:['clean','template','valeton'],src:ref('gp50',9),
+   chain:[['COMP','Sustainer',{sustain:55}],['AMP','Clean',{gain:30,bass:55,mid:50,treble:60,master:65}],['CAB','2x12'],['MOD','Chorus',{rate:0.4,depth:70,mix:45}],['DLY','Digital',{time:420,feedback:30,mix:22}],['RVB','Room',{decay:1.8,mix:25}]],
+   notes:'Ricostruito dal tutorial: ampli Fender Twin pulito con un po\' di volume in più, cassa cambiata, compressore nel blocco PRE (sustain e volume), delay ping-pong a tempo, chorus con depth alta e rate molto bassa, riverbero room con trail attivo. I valori numerici sono indicativi: nel video non vengono letti.'},
+  {name:'Shimmer (approssimazione in serie)',tags:['ambient','clean','template'],src:ref('shimmer',7),
+   chain:[['AMP','Clean',{gain:25,treble:65}],['CAB','2x12'],['MOD','Chorus',{rate:0.6,depth:40,mix:35}],['RVB','Hall',{decay:7,predelay:0,mix:60}],['PITCH','Harmonizer',{shift:12,mix:45}],['DLY','Digital',{time:380,feedback:62,mix:40}],['RVB','Hall',{decay:4,predelay:28,mix:45}]],
+   notes:'Nel video lo shimmer si fa in PARALLELO: il segnale pulito passa diretto, l\'altro ramo va in riverbero lungo (decay ~70%, pre-delay 0, mix 100) → harmonizer +1 ottava (mix 100, offset 0) → delay ~360–400 ms, feedback 60–65, senza sync → secondo delay mix 40–50 → secondo riverbero diverso (arena, pre-delay 25–30, mix 50). Chorus stereo prima dello split. Qui la catena è in serie: i mix più bassi simulano il bilanciamento dry/wet. Gli avvisi "riverbero prima del delay" e "pitch dopo l\'ampli" qui sono voluti.'},
+  {name:'NAM su pedaliera compatta (GP-5/GP-50/Smart Box)',tags:['nam','template','valeton','sonicake'],src:ref('gp50',27),
+   chain:['NR',['COMP','Studio Comp'],'NAM',['EQ','EQ 5 bande'],['MOD','Chorus'],'DLY',['RVB','Plate']],
+   notes:'Su questi dispositivi il blocco NAM spegne AMP e CAB/IR: niente blocco cab, assegna una cattura NAM "amp + cab" (gear type con cassa). L\'EQ dopo il NAM serve a rifinire: nel confronto Smart Box vs GP-50 si tagliano a fondo i 50 Hz, si ritocca di un paio di punti la zona dei 120 Hz e si aprono 800 Hz e 4 kHz per un suono più medioso e frizzante.'}
+];
+
+/* ============ Utility ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const clamp=(v,p)=>Math.min(p.max,Math.max(p.min,Number(v)));
+const fmtN=n=>Number.isInteger(n)?String(n):String(Math.round(n*100)/100);
+function status(msg,bad){const s=$('#status');s.textContent=msg;s.style.color=bad?'var(--err)':'';}
+function download(name,obj){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const safeName=s=>(s||'preset').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'preset';
+
+/* ============ Dati ============ */
+const STORE='pedalLab.v1';
+function makeBlock(type,model,over){
+  const cat=CATALOG[type];model=model||Object.keys(cat.models)[0];
+  const params={};for(const p of cat.models[model])params[p.key]=over&&p.key in over?clamp(over[p.key],p):p.def;
+  return {id:uid(),type,model,enabled:true,params,captureId:null};
+}
+function fromTemplate(t){
+  const p=makePreset(t.name,t.chain);
+  p.tags=[...t.tags];p.notes=t.notes;p.author=t.src?`Riferimento: ${t.src.url}`:'';
+  return p;
+}
+function makePreset(name,types){
+  const now=Date.now();
+  return {id:uid(),name,author:'',tags:[],notes:'',createdAt:now,updatedAt:now,chain:(types||[]).map(t=>makeBlock(...[].concat(t)))};
+}
+function seed(){
+  const a=makePreset('Crunch di base',['NR','DRV',['AMP','Crunch'],['CAB','2x12'],'DLY',['RVB','Room']]);
+  a.tags=['crunch','esempio'];a.notes='Preset di esempio: modificalo o cancellalo.';
+  const b=makePreset('Clean NAM + IR (template)',['NR','COMP','NAM','IR',['MOD','Chorus'],['RVB','Plate']]);
+  b.tags=['clean','nam','template'];b.notes='Assegna una cattura .nam e una IR .wav dalla scheda "Catture".';
+  return {version:1,presets:[a,b],captures:[],profile:{name:'Generico',maxBlocks:0,nam:true,ir:true,irRate:48000,irMaxSamples:0,notes:''}};
+}
+function load(){try{const r=localStorage.getItem(STORE);return r?JSON.parse(r):null}catch(e){return null}}
+let db=load()||seed();
+let saveTimer;
+function save(){
+  try{localStorage.setItem(STORE,JSON.stringify(db));status('Salvato alle '+new Date().toLocaleTimeString()+' (nel browser). Usa "Esporta libreria" per un backup su file.');}
+  catch(e){status('Salvataggio non riuscito: '+e.message+' — esporta la libreria su file.',true);}
+}
+const saveSoon=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(save,300);};
+const ui={tab:'preset',presetId:db.presets[0]?.id,blockId:null,filter:'',lab:{a:null,b:null,aName:'',bName:'',onlyDiff:true,search:''}};
+const curPreset=()=>db.presets.find(p=>p.id===ui.presetId);
+const curBlock=()=>curPreset()?.chain.find(b=>b.id===ui.blockId);
+const capture=id=>db.captures.find(c=>c.id===id);
+const touch=p=>{p.updatedAt=Date.now();saveSoon();};
+
+/* ============ Controlli di compatibilità ============ */
+function checkPreset(p){
+  const w=[],pr=db.profile;
+  if(pr.maxBlocks&&p.chain.length>pr.maxBlocks)w.push(['err',`La catena ha ${p.chain.length} blocchi, il dispositivo "${pr.name}" ne supporta ${pr.maxBlocks}.`]);
+  let fullRig=false;
+  for(const b of p.chain){
+    const c=b.captureId?capture(b.captureId):null;
+    if(b.type==='NAM'){
+      if(!pr.nam)w.push(['err','Il dispositivo non supporta i profili NAM: questo blocco non sarà trasferibile.']);
+      if(!b.captureId)w.push(['warn','Blocco NAM senza cattura assegnata.']);
+      else if(!c)w.push(['err','La cattura NAM assegnata non è più in libreria.']);
+      else{
+        if(/cab/i.test(c.meta.gearType||''))fullRig=true;
+        if(pr.irRate&&c.meta.sampleRate&&c.meta.sampleRate!==pr.irRate)w.push(['warn',`Cattura NAM a ${c.meta.sampleRate} Hz, il dispositivo lavora a ${pr.irRate} Hz.`]);
+      }
+    }
+    if(b.type==='IR'){
+      if(!pr.ir)w.push(['err','Il dispositivo non supporta IR personalizzate.']);
+      if(!b.captureId)w.push(['warn','Blocco IR senza file assegnato.']);
+      else if(!c)w.push(['err','La IR assegnata non è più in libreria.']);
+      else{
+        if(pr.irRate&&c.meta.sampleRate!==pr.irRate)w.push(['warn',`IR "${c.fileName}" a ${c.meta.sampleRate} Hz, il dispositivo vuole ${pr.irRate} Hz: va ricampionata.`]);
+        if(pr.irMaxSamples&&c.meta.samples>pr.irMaxSamples)w.push(['warn',`IR lunga ${c.meta.samples} campioni: il dispositivo la tronca a ${pr.irMaxSamples}.`]);
+      }
+    }
+  }
+  const amp=p.chain.some(b=>b.enabled&&(b.type==='AMP'||b.type==='NAM'));
+  const cab=p.chain.some(b=>b.enabled&&(b.type==='CAB'||b.type==='IR'));
+  const namOn=p.chain.find(b=>b.enabled&&b.type==='NAM');
+  // Dispositivi (Valeton GP-5/GP-50, Sonicake Smart Box) dove il blocco NAM spegne ampli e cab/IR
+  if(pr.namNoCab&&namOn){
+    const killed=p.chain.filter(b=>b.enabled&&['AMP','CAB','IR'].includes(b.type)).map(b=>CATALOG[b.type].label);
+    if(killed.length)w.push(['warn',`Su ${pr.name} attivando il NAM vengono disattivati ${[...new Set(killed)].join(', ')}: quei blocchi non suoneranno.`,pr.src]);
+    const c=namOn.captureId?capture(namOn.captureId):null;
+    if(c&&c.meta.gearType&&!/cab/i.test(c.meta.gearType))w.push(['err',`La cattura "${c.meta.displayName||c.fileName}" è di tipo "${c.meta.gearType}" (senza cassa): su ${pr.name} serve una cattura con cassa inclusa, altrimenti il suono sarà aspro.`,pr.src]);
+    else if(!c)w.push(['info',`Su ${pr.name} scegli una cattura NAM che includa la cassa (gear type "amp_cab" o simile).`,pr.src]);
+  }
+  if(amp&&!cab&&!fullRig&&!(pr.namNoCab&&namOn))w.push(['warn','C\'è un ampli/NAM ma nessun cab o IR: in cuffia o PA suonerà aspro (ignora se usi una cassa reale).']);
+
+  /* Ordine della catena — linee guida dal video di Roby Rocks (non regole: è una questione di gusto) */
+  const on=p.chain.map((b,i)=>({t:b.type,i,e:b.enabled})).filter(x=>x.e);
+  const first=ts=>{const x=on.find(o=>ts.includes(o.t));return x?x.i:-1};
+  const last=ts=>{const x=[...on].reverse().find(o=>ts.includes(o.t));return x?x.i:-1};
+  const iDrv=first(['DRV','AMP','NAM']),iPre=first(['AMP','NAM']);
+  if(first(['NR'])>=0&&iDrv>=0&&last(['NR'])>iDrv)w.push(['warn','Noise gate dopo drive/ampli: deve lavorare su un segnale già amplificato (rumore compreso) e va alzato molto. Messo all\'inizio pulisce il segnale prima della distorsione.',ref('chain',10)]);
+  if(iDrv>=0&&last(['WAH','PITCH'])>iDrv)w.push(['warn','Wah o pitch dopo la distorsione: lavorano meglio con il segnale pulito della chitarra, all\'inizio della catena.',ref('chain',12)]);
+  if(first(['COMP'])>=0&&first(['DRV'])>=0&&first(['COMP'])>first(['DRV']))w.push(['info','Compressore dopo il drive: la distorsione seguirà di più il tocco e il compressore livellerà solo il volume. Prima del drive, invece, la distorsione resta costante. Questione di gusto.',ref('chain',5)]);
+  if(first(['RVB'])>=0&&first(['DLY'])>=0&&first(['RVB'])<first(['DLY']))w.push(['warn','Riverbero prima del delay: di solito si riverbera il segnale ripetuto, non il contrario, per mantenere chiare le ripetizioni.',ref('chain',7)]);
+  if(first(['MOD'])>=0&&first(['DLY','RVB'])>=0&&last(['MOD'])>first(['DLY','RVB']))w.push(['info','Modulazione dopo delay/riverbero: di solito chorus, flanger e phaser stanno prima degli effetti d\'ambiente.',ref('chain',3)]);
+  if(iPre>=0&&first(['MOD'])>=0&&first(['MOD'])<iPre)w.push(['info','Nel digitale le modulazioni rendono meglio dopo ampli e cab, come in post-produzione (soprattutto in stereo).',ref('chain',20)]);
+  const di=first(['DLY','RVB']);
+  if(iPre>=0&&di>=0&&di<iPre)w.push(['warn','Delay/riverbero prima dell\'ampli: è una scelta legittima ma insolita, di solito vanno dopo.',ref('chain',18)]);
+  return w;
+}
+
+/* ============ Vista: Preset ============ */
+function viewPresetList(){
+  const f=ui.filter.toLowerCase();
+  const items=db.presets.filter(p=>!f||p.name.toLowerCase().includes(f)||p.tags.join(' ').toLowerCase().includes(f))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  return items.map(p=>`<li data-act="sel-preset" data-id="${p.id}" class="${p.id===ui.presetId?'on':''}"><div class="pn">${esc(p.name)}</div><div class="tg">${p.chain.length} blocchi${p.tags.length?' · '+esc(p.tags.join(', ')):''}</div></li>`).join('')||'<li class="muted">Nessun preset.</li>';
+}
+function viewPreset(){
+  const p=curPreset();
+  let right='<div class="panel muted">Seleziona o crea un preset.</div>';
+  if(p){
+    const warns=checkPreset(p);
+    const chain=p.chain.map((b,i)=>{
+      const cat=CATALOG[b.type],c=b.captureId?capture(b.captureId):null;
+      const label=c?c.meta.displayName||c.fileName:b.model;
+      return (i?'<span class="arrow">→</span>':'')+`<div class="blk ${b.id===ui.blockId?'on':''} ${b.enabled?'':'off'}" style="--c:${cat.color}" data-act="sel-block" data-id="${b.id}">
+        <span class="t">${cat.label}</span><span class="m" title="${esc(label)}">${esc(label)}</span>
+        <span class="ctl"><button data-act="toggle" data-id="${b.id}" title="On/Off">${b.enabled?'⏻':'○'}</button><button data-act="move" data-dir="-1" data-id="${b.id}" title="Sposta a sinistra">◀</button><button data-act="move" data-dir="1" data-id="${b.id}" title="Sposta a destra">▶</button><button class="danger" data-act="del-block" data-id="${b.id}" title="Rimuovi">✕</button></span></div>`;
+    }).join('');
+    right=`<div class="panel">
+      <div class="grid2">
+        <label class="f">Nome<input type="text" data-field="name" value="${esc(p.name)}"></label>
+        <label class="f">Autore / fonte<input type="text" data-field="author" value="${esc(p.author)}" placeholder="es. video, artista, tuo nome"></label>
+        <label class="f">Tag (separati da virgola)<input type="text" data-field="tags" value="${esc(p.tags.join(', '))}"></label>
+        <div class="row" style="align-items:flex-end;justify-content:flex-end">
+          <button data-act="dup-preset">Duplica</button>
+          <select data-bind="export-fmt" title="Formato dell'export: cambia in base alla pedaliera">
+            <option value="">Pedal Lab (.json)</option>${KNOWN_DEVICES.map((d,i)=>`<option value="${i}" ${String(i)===ui.exportFmt?'selected':''}>Per ${esc(d.name)} (scheda)</option>`).join('')}</select>
+          <button data-act="export-preset">${ui.exportFmt?'Esporta scheda':'Esporta .json'}</button><button class="danger" data-act="del-preset">Elimina</button>
+        </div>
+      </div>
+      <label class="f mt">Note<textarea data-field="notes">${esc(p.notes)}</textarea></label>
+    </div>
+    <div class="panel mt"><h2>Catena del segnale</h2>
+      <div class="chain">${chain||'<span class="muted">Catena vuota.</span>'}</div>
+      <div class="row"><select data-bind="add-block"><option value="">+ Aggiungi blocco…</option>${Object.entries(CATALOG).map(([k,c])=>`<option value="${k}">${c.label}</option>`).join('')}</select>
+      <span class="muted">Profilo dispositivo: <b>${esc(db.profile.name)}</b></span></div>
+      <div class="mt">${warns.length?warns.map(([t,m,r])=>`<div class="warn ${t}">${esc(m)}${srcLine(r)}</div>`).join(''):'<div class="warn ok">Nessun problema di compatibilità o di ordine rilevato.</div>'}</div>
+    </div>
+    ${viewBlockEditor()}`;
+  }
+  return `<div class="layout"><div class="panel"><h2>Libreria</h2>
+    <input type="text" data-bind="filter" placeholder="Cerca nome o tag…" value="${esc(ui.filter)}" style="width:100%">
+    <ul class="plist" id="plist">${viewPresetList()}</ul>
+    <div class="row"><button data-act="new-preset">Nuovo</button><button data-act="import">Importa…</button></div>
+    <select data-bind="add-template" class="mt" style="width:100%"><option value="">+ Da template (dai video)…</option>${TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')}</select>
+    <div class="row mt"><button data-act="export-lib">Esporta libreria</button></div>
+  </div><div>${right}</div></div>`;
+}
+function viewBlockEditor(){
+  const b=curBlock();if(!b)return '<div class="panel mt muted">Clicca un blocco per modificarne i parametri.</div>';
+  const cat=CATALOG[b.type],defs=cat.models[b.model];
+  let capSel='';
+  if(cat.file){
+    const list=db.captures.filter(c=>c.kind===cat.file);
+    const c=b.captureId?capture(b.captureId):null;
+    capSel=`<label class="f mt">${cat.file==='nam'?'Cattura NAM':'File IR'}<select data-bind="capture"><option value="">— nessuna —</option>${list.map(c=>`<option value="${c.id}" ${c.id===b.captureId?'selected':''}>${esc(c.meta.displayName||c.fileName)}</option>`).join('')}</select></label>
+      ${list.length?'':`<div class="muted">Nessun file ${cat.file==='nam'?'.nam':'.wav'} in libreria: aggiungilo dalla scheda "Catture NAM / IR".</div>`}
+      ${c?`<div class="kv mt">${captureDetails(c)}</div>`:''}`;
+  }
+  const prms=defs.map(p=>`<div class="prm"><span>${esc(p.label)}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${b.params[p.key]}" data-param="${p.key}"><output id="v-${p.key}">${fmtN(b.params[p.key])} ${esc(p.unit)}</output></div>`).join('');
+  return `<div class="panel mt" style="border-top:4px solid ${cat.color}"><h2>${cat.label} — parametri</h2>
+    <div class="row"><label class="f">Modello<select data-bind="model">${Object.keys(cat.models).map(m=>`<option ${m===b.model?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
+    <button data-act="reset-block" style="align-self:flex-end">Ripristina valori</button></div>
+    ${capSel}<div class="mt">${prms}</div></div>`;
+}
+
+/* ============ Vista: Catture ============ */
+function captureDetails(c){
+  const m=c.meta,kv=(k,v)=>v!==undefined&&v!==null&&v!==''?`<span>${k}: <b>${esc(v)}</b></span> &nbsp; `:'';
+  if(c.kind==='nam')return kv('Strumento',[m.gearMake,m.gearModel].filter(Boolean).join(' '))+kv('Tipo',m.gearType)+kv('Timbro',m.toneType)+kv('Autore',m.modeledBy)+kv('Architettura',m.architecture)+kv('Sample rate',m.sampleRate+' Hz'+(m.sampleRateDeclared?'':' (presunto)'))+kv('Pesi',m.weights)+kv('Loudness',m.loudness!=null?fmtN(m.loudness)+' dB':null)+kv('Livello in/out',m.inputLevel!=null||m.outputLevel!=null?`${m.inputLevel??'?'} / ${m.outputLevel??'?'} dBu`:null)+kv('Data',m.date)+kv('Versione file',m.version);
+  return kv('Sample rate',m.sampleRate+' Hz')+kv('Bit',m.bits)+kv('Canali',m.channels)+kv('Campioni',m.samples)+kv('Durata',fmtN(m.ms)+' ms')+kv('Formato',m.format===3?'float':m.format===1?'PCM':m.format===65534?'extensible':m.format);
+}
+function viewCaptures(){
+  const used=id=>db.presets.filter(p=>p.chain.some(b=>b.captureId===id)).length;
+  const rows=db.captures.map(c=>`<tr><td><span class="pill">${c.kind.toUpperCase()}</span></td><td><input type="text" data-capname="${c.id}" value="${esc(c.meta.displayName||'')}" placeholder="${esc(c.fileName)}"><div class="muted" style="font-size:11px">${esc(c.fileName)} · ${(c.size/1024).toFixed(1)} KB</div></td><td class="kv">${captureDetails(c)}</td><td>${used(c.id)}</td><td><button class="danger" data-act="del-capture" data-id="${c.id}">✕</button></td></tr>`).join('');
+  return `<div class="panel"><h2>Catture NAM e risposte all'impulso (IR)</h2>
+    <div class="drop" id="drop">Trascina qui file <b>.nam</b> o <b>.wav</b>, oppure <button data-act="add-capture">scegli file…</button>
+    <div style="font-size:12px;margin-top:6px">Vengono salvati solo i metadati (nome, tipo, sample rate…). Conserva i file veri nella cartella <code>catture/</code> del progetto.</div></div>
+    ${db.captures.length?`<table class="mt"><tr><th>Tipo</th><th>Nome</th><th>Dettagli</th><th>Usata in</th><th></th></tr>${rows}</table>`:'<p class="muted mt">Nessuna cattura ancora.</p>'}</div>`;
+}
+async function parseNam(file){
+  let j;try{j=JSON.parse(await file.text())}catch(e){throw new Error('non è JSON valido')}
+  if(!j.architecture)throw new Error('non sembra un file NAM (manca "architecture")');
+  const m=j.metadata||{},d=m.date;
+  return {version:j.version,architecture:j.architecture,sampleRate:j.sample_rate||48000,sampleRateDeclared:!!j.sample_rate,
+    weights:Array.isArray(j.weights)?j.weights.length:null,displayName:m.name||'',modeledBy:m.modeled_by,gearType:m.gear_type,
+    gearMake:m.gear_make,gearModel:m.gear_model,toneType:m.tone_type,loudness:m.loudness,inputLevel:m.input_level_dbu,outputLevel:m.output_level_dbu,
+    date:d&&d.year?`${d.year}-${String(d.month).padStart(2,'0')}-${String(d.day).padStart(2,'0')}`:null};
+}
+function parseWav(buf){
+  const v=new DataView(buf),str=(o,n)=>String.fromCharCode(...new Uint8Array(buf,o,n));
+  if(buf.byteLength<12||str(0,4)!=='RIFF'||str(8,4)!=='WAVE')throw new Error('non è un WAV RIFF valido');
+  let o=12,fmt=null,data=null;
+  while(o+8<=buf.byteLength){
+    const id=str(o,4),size=v.getUint32(o+4,true);
+    if(id==='fmt ')fmt={format:v.getUint16(o+8,true),channels:v.getUint16(o+10,true),sampleRate:v.getUint32(o+12,true),bits:v.getUint16(o+22,true)};
+    else if(id==='data')data=Math.min(size,buf.byteLength-o-8);
+    o+=8+size+(size&1);
+  }
+  if(!fmt||data==null)throw new Error('WAV senza chunk fmt/data');
+  const samples=Math.floor(data/(fmt.channels*fmt.bits/8));
+  return {...fmt,samples,ms:samples/fmt.sampleRate*1000,displayName:''};
+}
+async function addCaptureFiles(files){
+  let ok=0;const errs=[];
+  for(const f of files){
+    const ext=f.name.split('.').pop().toLowerCase();
+    try{
+      const meta=ext==='nam'?await parseNam(f):ext==='wav'?parseWav(await f.arrayBuffer()):null;
+      if(!meta)throw new Error('estensione non supportata');
+      db.captures.push({id:uid(),kind:ext==='nam'?'nam':'ir',fileName:f.name,size:f.size,meta,addedAt:Date.now()});ok++;
+    }catch(e){errs.push(f.name+': '+e.message)}
+  }
+  save();render();
+  status(`${ok} file aggiunti.`+(errs.length?' Errori: '+errs.join('; '):''),errs.length>0);
+}
+
+/* ============ Vista: Dispositivo ============ */
+function viewDevice(){
+  const p=db.profile;
+  const nNam=db.captures.filter(c=>c.kind==='nam').length,nIr=db.captures.filter(c=>c.kind==='ir').length;
+  const over=(n,max,what)=>max&&n>max?`<div class="warn warn">In libreria hai ${n} ${what}, ma ${esc(p.name)} ne può tenere ${max}: scegli quali caricare.</div>`:'';
+  return `<div class="panel"><h2>Profilo del dispositivo</h2>
+  <p class="muted">Inserisci i limiti della tua pedaliera (li trovi nel manuale o nella scheda tecnica). L'editor li usa per avvisarti quando un preset non è trasferibile. Lascia 0 per "nessun limite".</p>
+  <div class="row"><select data-bind="known-device"><option value="">Carica un profilo citato nei video…</option>${KNOWN_DEVICES.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join('')}</select>
+    <span class="muted" style="font-size:12px">Sostituisce i campi qui sotto. Valori ricavati dalle recensioni: verificali sul manuale.</span></div>
+  ${p.src?`<div class="warn info mt">Profilo caricato dai riferimenti.${srcLine(p.src)}</div>`:''}
+  ${over(nNam,p.maxNam,'catture NAM')}${over(nIr,p.maxIr,'IR')}
+  <div class="grid2 mt">
+    <label class="f">Nome dispositivo<input type="text" data-prof="name" value="${esc(p.name)}"></label>
+    <label class="f">Blocchi massimi per preset<input type="number" min="0" data-prof="maxBlocks" value="${p.maxBlocks}"></label>
+    <label class="f">Sample rate richiesto per IR / NAM<select data-prof="irRate">${[0,44100,48000,96000].map(r=>`<option value="${r}" ${r===p.irRate?'selected':''}>${r?r+' Hz':'qualsiasi'}</option>`).join('')}</select></label>
+    <label class="f">Lunghezza massima IR (campioni)<input type="number" min="0" data-prof="irMaxSamples" value="${p.irMaxSamples}"></label>
+    <label class="row"><input type="checkbox" data-prof="nam" ${p.nam?'checked':''}> Supporta profili NAM</label>
+    <label class="row"><input type="checkbox" data-prof="ir" ${p.ir?'checked':''}> Supporta IR personalizzate</label>
+    <label class="f">Profili NAM caricabili (slot)<input type="number" min="0" data-prof="maxNam" value="${p.maxNam||0}"></label>
+    <label class="f">IR caricabili (slot)<input type="number" min="0" data-prof="maxIr" value="${p.maxIr||0}"></label>
+    <label class="row" style="grid-column:1/-1"><input type="checkbox" data-prof="namNoCab" ${p.namNoCab?'checked':''}> Il blocco NAM disattiva ampli e cab/IR (servono catture con cassa inclusa)</label>
+  </div>
+  <label class="f mt">Note (firmware, software editor ufficiale, link al manuale…)<textarea data-prof="notes">${esc(p.notes)}</textarea></label></div>`;
+}
+
+/* ============ Vista: Laboratorio ============ */
+function hexDump(a,b,onlyDiff){
+  const out=[];
+  for(let off=0;off<a.length;off+=16){
+    let diff=false,hex='',asc='';
+    for(let i=0;i<16;i++){
+      const k=off+i;if(k>=a.length){hex+='   ';continue}
+      const x=a[k],d=b&&(k>=b.length||b[k]!==x);if(d)diff=true;
+      const h=x.toString(16).padStart(2,'0'),ch=x>=32&&x<127?esc(String.fromCharCode(x)):'.';
+      hex+=(d?`<b>${h}</b>`:h)+' ';asc+=d?`<b>${ch}</b>`:ch;
+    }
+    if(onlyDiff&&b&&!diff)continue;
+    out.push(`<span class="off">${off.toString(16).padStart(8,'0')}</span>  ${hex} ${asc}`);
+    if(out.length>=3000){out.push('… (troncato)');break}
+  }
+  return out.join('\n')||'(nessuna differenza)';
+}
+function diffRanges(a,b){
+  const r=[],n=Math.max(a.length,b.length);let s=-1;
+  for(let i=0;i<=n;i++){
+    const d=i<n&&a[i]!==b[i];
+    if(d&&s<0)s=i;
+    if(!d&&s>=0){r.push([s,i-1]);s=-1}
+  }
+  return r;
+}
+function asciiStrings(a){
+  const out=[];let cur='',start=0;
+  for(let i=0;i<=a.length;i++){
+    const x=a[i];
+    if(i<a.length&&x>=32&&x<127){if(!cur)start=i;cur+=String.fromCharCode(x)}
+    else{if(cur.length>=4)out.push([start,cur]);cur=''}
+    if(out.length>=300)break;
+  }
+  return out;
+}
+function searchValue(a,n){
+  const hits=[],v=new DataView(a.buffer,a.byteOffset,a.byteLength);
+  for(let i=0;i<a.length&&hits.length<200;i++){
+    if(Number.isInteger(n)&&n>=0&&n<256&&a[i]===n)hits.push([i,'uint8']);
+    if(i+1<a.length&&Number.isInteger(n)&&v.getUint16(i,true)===n&&n>255)hits.push([i,'uint16 LE']);
+    if(i+3<a.length){const f=v.getFloat32(i,true);if(Math.abs(f-n)<1e-4&&n!==0)hits.push([i,'float32 LE']);if(Math.abs(f-n/100)<1e-4&&n!==0)hits.push([i,'float32 LE (valore/100)'])}
+  }
+  return hits;
+}
+function viewLab(){
+  const L=ui.lab;
+  let body='<p class="muted">Carica almeno un file.</p>';
+  if(L.a){
+    let diff='';
+    if(L.b){
+      const r=diffRanges(L.a,L.b);
+      diff=`<div class="mt"><b>${r.length}</b> zone diverse${L.a.length!==L.b.length?` · dimensioni diverse (${L.a.length} vs ${L.b.length} byte)`:''}</div>
+      <table class="mt"><tr><th>Offset</th><th>Byte</th><th>A</th><th>B</th></tr>${r.slice(0,100).map(([s,e])=>{
+        const hx=x=>Array.from(x.slice(s,e+1)).map(v=>v.toString(16).padStart(2,'0')).join(' ');
+        const dec=x=>e===s&&s<x.length?` (${x[s]})`:'';
+        return `<tr><td>0x${s.toString(16)} (${s})</td><td>${e-s+1}</td><td>${hx(L.a)}${dec(L.a)}</td><td>${hx(L.b)}${dec(L.b)}</td></tr>`}).join('')}</table>`;
+    }
+    const hits=L.search!==''&&!isNaN(Number(L.search))?searchValue(L.a,Number(L.search)):null;
+    const strs=asciiStrings(L.a);
+    body=`${diff}
+    <div class="row mt"><label class="row"><input type="checkbox" data-bind="onlyDiff" ${L.onlyDiff?'checked':''} ${L.b?'':'disabled'}> Mostra solo le righe con differenze</label></div>
+    <div class="hex mt">${hexDump(L.a,L.b,L.onlyDiff)}</div>
+    <div class="grid2 mt"><div><h2>Cerca un valore in A</h2><input type="number" step="any" data-bind="search" value="${esc(L.search)}" placeholder="es. 65 (il gain che vedi sul display)">
+      ${hits?`<div class="kv mt">${hits.length?hits.map(([o,t])=>`0x${o.toString(16)} <b>${t}</b>`).join('<br>'):'Nessuna occorrenza.'}</div>`:''}</div>
+      <div><h2>Testi leggibili in A</h2><div class="kv" style="max-height:220px;overflow:auto">${strs.map(([o,s])=>`0x${o.toString(16)} <b>${esc(s)}</b>`).join('<br>')||'Nessuno.'}</div></div></div>`;
+  }
+  return `<div class="panel"><h2>Laboratorio formato file</h2>
+  <p class="muted">Serve a capire com'è fatto il file di preset della tua pedaliera. Metodo: esporta lo stesso preset due volte dal software ufficiale cambiando <b>un solo</b> parametro (es. Gain da 50 a 65), carica i due file come A e B: i byte evidenziati sono quelli che codificano quel parametro.</p>
+  <div class="grid2"><label class="f">File A <input type="file" data-lab="a"><span>${esc(L.aName)}${L.a?` · ${L.a.length} byte`:''}</span></label>
+  <label class="f">File B (opzionale, per confronto) <input type="file" data-lab="b"><span>${esc(L.bName)}${L.b?` · ${L.b.length} byte`:''}</span></label></div>
+  ${body}</div>`;
+}
+
+/* ============ Vista: Riferimenti (trascrizioni dei video) ============ */
+const CH_NAMES={'marco-fanton':'Marco Fanton','roby-rocks':'Roby Rocks'};
+const chName=c=>CH_NAMES[c]||c;
+const REFS_FILE='riferimenti/indice-trascrizioni.js';
+let REFS=null,refsState='idle',refsErr='',refsTimer;
+ui.refs={q:'',ch:'',tag:'',onlyTx:true,limit:30};
+ui.exportFmt=(()=>{try{return localStorage.getItem('pedalLab.exportFmt')||''}catch(e){return ''}})();
+
+async function loadRefs(){
+  if(REFS||refsState==='loading')return;
+  refsState='loading';
+  try{
+    if(!window.PEDAL_REFS_GZ)await new Promise((ok,ko)=>{
+      const s=document.createElement('script');s.src=REFS_FILE;s.onload=ok;
+      s.onerror=()=>ko(new Error(`file ${REFS_FILE} non trovato`));document.head.appendChild(s);
+    });
+    const b64=window.PEDAL_REFS_GZ,bin=atob(b64),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const txt=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    REFS=JSON.parse(txt);delete window.PEDAL_REFS_GZ;
+    const tc={};
+    for(const v of REFS.videos){v._t=v.title.toLowerCase();v._s=v.seg.map(s=>s[1].toLowerCase());for(const t of v.tags)tc[t]=(tc[t]||0)+1;}
+    REFS.tagCount=Object.entries(tc).sort((a,b)=>b[1]-a[1]);
+    refsState='ready';
+  }catch(e){refsState='error';refsErr=e.message;}
+  if(ui.tab==='riferimenti')render();
+}
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+// le parole cercate devono iniziare una parola: "nam" non trova "campionamento"
+const wordRx=(t,f='u')=>new RegExp('(?<![\\p{L}\\p{N}])'+reEsc(t),f);
+function highlight(text,terms){
+  let h=esc(text);
+  for(const t of terms)h=h.replace(wordRx(esc(t),'giu'),m=>`<mark>${m}</mark>`);
+  return h;
+}
+function snippet(text,lower,terms){
+  const pos=Math.max(0,Math.min(...terms.map(t=>{const i=lower.search(wordRx(t));return i<0?1e9:i})));
+  const a=Math.max(0,pos-110),b=Math.min(text.length,pos+190);
+  return (a?'… ':'')+highlight(text.slice(a,b),terms)+(b<text.length?' …':'');
+}
+function searchRefs(){
+  const R=ui.refs,terms=R.q.toLowerCase().split(/\s+/).filter(Boolean),rx=terms.map(t=>wordRx(t));
+  const out=[];
+  for(const v of REFS.videos){
+    if(R.ch&&v.ch!==R.ch)continue;
+    if(R.tag&&!v.tags.includes(R.tag))continue;
+    if(R.onlyTx&&!v.seg.length)continue;
+    if(!terms.length){out.push({v,score:0,hits:[]});continue;}
+    let ok=true,score=0;
+    const m=terms.map(()=>[]);
+    for(let j=0;j<terms.length;j++){
+      // filtro veloce con includes, poi verifica a inizio parola
+      v._s.forEach((s,i)=>{if(s.includes(terms[j])&&rx[j].test(s))m[j].push(i)});
+      const inTitle=rx[j].test(v._t);
+      if(!inTitle&&!m[j].length){ok=false;break;}
+      // conta la densità (minuti che ne parlano / durata), non solo il numero: i video lunghi citano tutto
+      score+=(inTitle?20:0)+100*m[j].length/Math.max(v._s.length,5)+Math.min(m[j].length,10);
+    }
+    if(!ok)continue;
+    const cnt={};for(const l of m)for(const i of l)cnt[i]=(cnt[i]||0)+1;
+    if(terms.length>1){ // la frase intera vale molto di più delle parole sparse
+      const ph=terms.join(' '),np=v._s.filter(s=>s.includes(ph)).length;
+      score+=(v._t.includes(ph)?60:0)+(np?25+300*np/Math.max(v._s.length,5)+2*Math.min(np,10):0);
+      v._s.forEach((s,i)=>{if(s.includes(ph))cnt[i]=(cnt[i]||0)+terms.length});
+    }
+    const hits=Object.entries(cnt).map(([i,k])=>[k,+i]);
+    hits.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+    out.push({v,score,hits:hits.slice(0,3).map(h=>h[1]).sort((a,b)=>a-b)});
+  }
+  if(terms.length)out.sort((a,b)=>b.score-a.score||b.v.date.localeCompare(a.v.date));
+  return {terms,out};
+}
+function viewRefResults(){
+  if(refsState!=='ready')return '';
+  const {terms,out}=searchRefs(),R=ui.refs;
+  const cards=out.slice(0,R.limit).map(({v,hits})=>{
+    const snips=hits.map(i=>{const [min,txt]=v.seg[i];return `<div class="snip"><span class="tc" title="Minuto del video">${min}'</span>${snippet(txt,v._s[i],terms)}</div>`}).join('');
+    const sets=v.set.length?`<details class="sets"><summary>Settaggi citati (${v.set.length})</summary><ul>${v.set.slice(0,25).map(([min,k,n,ctx])=>`<li><span class="tc">${min}'</span> <b>${esc(k)} ${esc(n)}</b> — <span class="muted">${esc(ctx)}</span></li>`).join('')}</ul></details>`:'';
+    return `<div class="ref"><div class="ref-h"><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a><span class="ref-m">${esc(v.date)} · ${esc(chName(v.ch))}${v.seg.length?` · ${v.seg.length} min`:' · senza trascrizione'}</span></div>
+      ${v.tags.length?`<div class="ref-tags">${v.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}
+      ${snips}${sets}
+      <div class="row"><button data-act="ref-preset" data-id="${v.id}">Crea bozza di preset da questo video</button></div></div>`;
+  }).join('');
+  return `<div class="rstat">${out.length} video${terms.length?` contengono “${esc(R.q)}”`:''}${out.length>R.limit?` · mostrati i primi ${R.limit}`:''}</div>
+    ${cards||'<p class="muted">Nessun risultato. Prova con meno parole o togli i filtri.</p>'}
+    ${out.length>R.limit?'<div class="row mt"><button data-act="ref-more">Mostra altri</button></div>':''}`;
+}
+function viewRefs(){
+  if(refsState!=='ready'){
+    loadRefs();
+    const body=refsState==='error'
+      ?`<div class="warn err">Impossibile caricare l'indice: ${esc(refsErr)}.<span class="src">Crealo (o aggiornalo dopo aver aggiunto trascrizioni) dalla cartella del progetto con: <code>python strumenti/indicizza_trascrizioni.py</code></span></div>`
+      :'<div class="loader">Carico l\'indice delle trascrizioni (qualche secondo la prima volta)…</div>';
+    return `<div class="panel"><h2>Riferimenti dai video</h2>${body}</div>`;
+  }
+  const R=ui.refs;
+  return `<div class="panel"><h2>Riferimenti dai video</h2>
+    <p class="muted">Cerca dentro le trascrizioni di ${REFS.videos.length} video (${REFS.videos.filter(v=>v.seg.length).length} trascritti). Il titolo apre il video su YouTube; il numero accanto a ogni passaggio indica il minuto in cui se ne parla. Indice aggiornato al ${esc(REFS.generated)}.</p>
+    <div class="rbar">
+      <label class="f">Cerca<input type="text" data-bind="rq" value="${esc(R.q)}" placeholder="es. noise gate, GP-50 nam, shimmer, plexi…"></label>
+      <label class="f">Canale<select data-bind="rch"><option value="">Tutti</option>${REFS.channels.map(c=>`<option value="${esc(c)}" ${c===R.ch?'selected':''}>${esc(chName(c))}</option>`).join('')}</select></label>
+      <label class="f">Argomento<select data-bind="rtag"><option value="">Tutti</option>${REFS.tagCount.map(([t,n])=>`<option value="${esc(t)}" ${t===R.tag?'selected':''}>${esc(t)} (${n})</option>`).join('')}</select></label>
+      <label class="row" style="padding-bottom:8px"><input type="checkbox" data-bind="rtx" ${R.onlyTx?'checked':''}> Solo trascritti</label>
+    </div>
+    <div id="refres">${viewRefResults()}</div></div>`;
+}
+/* Bozza di preset da un video: catena suggerita dagli argomenti riconosciuti */
+function presetFromVideo(v){
+  const T=new Set(v.tags),chain=[];
+  if(T.has('Noise gate')||T.has('High gain'))chain.push('NR');
+  if(T.has('Pitch/Shimmer'))chain.push(['PITCH','Harmonizer']);
+  if(T.has('Compressore'))chain.push('COMP');
+  if(T.has('Fuzz'))chain.push(['DRV','Fuzz']);else if(T.has('Distorsione'))chain.push(['DRV','Distortion']);
+  else if(T.has('Overdrive'))chain.push(['DRV','Overdrive']);else if(T.has('Boost'))chain.push(['DRV','Clean Boost']);
+  if(T.has('NAM')){chain.push('NAM');chain.push('IR');}
+  else{chain.push(['AMP',T.has('High gain')?'High Gain':T.has('Crunch')?'Crunch':T.has('Clean')?'Clean':'Crunch']);chain.push(T.has('IR')?'IR':['CAB','2x12']);}
+  if(T.has('EQ'))chain.push('EQ');
+  for(const [tag,m] of [['Chorus','Chorus'],['Phaser','Phaser'],['Flanger','Flanger'],['Tremolo','Tremolo']])if(T.has(tag))chain.push(['MOD',m]);
+  if(T.has('Delay'))chain.push('DLY');
+  if(T.has('Riverbero')||T.has('Ambient')||T.has('Pitch/Shimmer'))chain.push(['RVB',T.has('Ambient')?'Hall':'Room']);
+  const p=makePreset(`Bozza da riferimento – ${v.tags.filter(t=>!['Preset','Tutorial','Confronto'].includes(t)).slice(0,3).join(', ')||v.date}`,chain);
+  p.author=`Riferimento: ${yt(v.id)}`;
+  p.tags=['da video',...v.tags.map(t=>t.toLowerCase())].slice(0,8);
+  const {terms}=searchRefs(),hits=[];
+  v._s.forEach((s,i)=>{if(terms.some(t=>wordRx(t).test(s)))hits.push(i)});
+  const lines=[`Bozza creata da un video di riferimento (${v.date}). La catena è solo un punto di partenza dedotto dagli argomenti del video: ascoltalo e correggi.`];
+  if(hits.length)lines.push('','Passaggi trovati cercando “'+ui.refs.q+'”:',...hits.slice(0,4).map(i=>`[${v.seg[i][0]}'] ${v.seg[i][1].slice(0,300)}…`));
+  if(v.set.length)lines.push('','Settaggi citati nel video:',...v.set.slice(0,12).map(([m,k,n,c])=>`[${m}'] ${k} ${n} — …${c}…`));
+  p.notes=lines.join('\n');
+  return p;
+}
+
+/* ============ Vista: Guida (articoli in guida/articoli.js) ============ */
+let guideState='idle';
+ui.guide=(()=>{try{return localStorage.getItem('pedalLab.guide')||''}catch(e){return ''}})();
+function loadGuide(){
+  if(window.PEDAL_GUIDE||guideState==='loading')return;
+  guideState='loading';
+  const s=document.createElement('script');s.src='guida/articoli.js';
+  s.onload=()=>{guideState='ready';if(ui.tab==='guida')render();};
+  s.onerror=()=>{guideState='error';if(ui.tab==='guida')render();};
+  document.head.appendChild(s);
+}
+function viewGuide(){
+  if(!window.PEDAL_GUIDE){
+    loadGuide();
+    return `<div class="panel"><h2>Guida</h2>${guideState==='error'?'<div class="warn err">File guida/articoli.js non trovato.</div>':'<div class="loader">Carico gli articoli…</div>'}</div>`;
+  }
+  const A=PEDAL_GUIDE.articles,i=Math.max(0,A.findIndex(a=>a.id===ui.guide)),a=A[i];
+  const nav=A.map((x,j)=>`<li data-act="guide" data-id="${x.id}" class="${j===i?'on':''}"><span class="n">${String(j+1).padStart(2,'0')}</span><span><div class="t">${esc(x.title)}</div><div class="k">${esc(x.kicker)} · ${esc(x.level)}</div></span></li>`).join('');
+  const prev=A[i-1],next=A[i+1];
+  return `<div class="guide">
+    <div class="panel" style="align-self:start;position:sticky;top:76px"><h2>Dall'analogico al digitale</h2><ul class="gnav">${nav}</ul>
+      <p class="muted" style="font-size:12px;margin:12px 4px 0">${A.length} articoli · aggiornati al ${esc(PEDAL_GUIDE.updated)}</p></div>
+    <div class="panel"><article class="art">
+      <div class="kick">${esc(a.kicker)}</div><h1>${esc(a.title)}</h1>
+      <div class="meta">${esc(a.level)} · ${a.min} min di lettura</div>
+      ${a.body}
+      <div class="g-src"><h4>Fonti e approfondimenti</h4><ul>${a.sources.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul></div>
+      <div class="g-pager">${prev?`<button data-act="guide" data-id="${prev.id}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button data-act="guide" data-id="${next.id}">${esc(next.title)} →</button>`:''}</div>
+    </article></div></div>`;
+}
+
+/* ---- Widget animati della guida (canvas) ---- */
+const WIDGETS=new Set();
+function stopWidgets(){for(const w of WIDGETS)cancelAnimationFrame(w.raf);WIDGETS.clear();}
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function makeCanvas(el,h){
+  const c=document.createElement('canvas');const W=Math.max(320,el.clientWidth-28);
+  c.width=W*devicePixelRatio;c.height=h*devicePixelRatio;c.style.aspectRatio=`${W}/${h}`;
+  const g=c.getContext('2d');g.scale(devicePixelRatio,devicePixelRatio);return {c,g,W,H:h};
+}
+function loop(w,draw){
+  const tick=t=>{draw(t/1000);if(!reduceMotion())w.raf=requestAnimationFrame(tick)};
+  w.raf=requestAnimationFrame(tick);WIDGETS.add(w);
+}
+const SHAPES={
+  soft:(x,g)=>Math.tanh(g*x)/Math.tanh(Math.max(g,1)),
+  hard:(x,g)=>Math.max(-1,Math.min(1,g*x))*.8,
+  asym:(x,g)=>{const y=g*x;return y>0?Math.tanh(y)*.85:Math.max(-.45,y*.9+Math.tanh(y)*.1)}
+};
+function widgetClip(el){
+  el.innerHTML=`<div class="wtitle">Oscilloscopio · prova il clipping</div>`;
+  const {c,g,W,H}=makeCanvas(el,230);el.appendChild(c);
+  const ctl=document.createElement('div');ctl.className='wctl';
+  ctl.innerHTML=`<label>Drive <input type="range" min="1" max="30" step=".5" value="4"></label>
+    <label>Tipo <select><option value="soft">Soft (valvola, TS)</option><option value="hard">Hard (diodi a massa)</option><option value="asym">Asimmetrico</option></select></label>
+    <label><input type="checkbox" checked> Mostra ingresso</label><span class="wout"></span>`;
+  el.appendChild(ctl);
+  const [rg,sel,chk]=ctl.querySelectorAll('input,select'),out=ctl.querySelector('.wout');
+  const w={raf:0};const acc=cssVar('--accent'),dim=cssVar('--dim'),lcd=cssVar('--lcd-text'),ok=cssVar('--ok');
+  const spectrum=(f,gain)=>{const N=256,h=[];for(let k=1;k<=10;k++){let re=0,im=0;for(let n=0;n<N;n++){const y=f(Math.sin(2*Math.PI*n/N)*.9,gain);re+=y*Math.cos(2*Math.PI*k*n/N);im+=y*Math.sin(2*Math.PI*k*n/N)}h.push(Math.hypot(re,im)*2/N)}return h};
+  let cache='',spec=[];
+  const draw=t=>{
+    const gain=+rg.value,f=SHAPES[sel.value],key=gain+sel.value;
+    if(key!==cache){spec=spectrum(f,gain);cache=key;
+      const thd=Math.sqrt(spec.slice(1).reduce((s,v)=>s+v*v,0))/Math.max(spec[0],1e-6);
+      out.textContent=`Distorsione armonica ≈ ${(thd*100).toFixed(0)}%`;}
+    const sw=W*.68;g.clearRect(0,0,W,H);
+    g.strokeStyle='#ffffff10';g.lineWidth=1;for(let y=0;y<=4;y++){g.beginPath();g.moveTo(0,20+y*47.5);g.lineTo(sw,20+y*47.5);g.stroke()}
+    const mid=H/2,amp=H*.38,ph=t*2.2;
+    const path=(fn,color,lw)=>{g.beginPath();for(let x=0;x<=sw;x+=2){const s=Math.sin(x/sw*4*Math.PI+ph)*.9;const y=mid-fn(s)*amp;x?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle=color;g.lineWidth=lw;g.stroke()};
+    if(chk.checked)path(s=>s,dim,1.5);
+    g.shadowColor=acc;g.shadowBlur=8;path(s=>f(s,gain),acc,2.5);g.shadowBlur=0;
+    // spettro
+    const x0=sw+24,bw=(W-x0-10)/10;g.fillStyle='#ffffff60';g.font='10px Consolas, monospace';g.fillText('armoniche',x0,14);
+    spec.forEach((v,k)=>{const hh=Math.min(1,v/Math.max(spec[0],1e-6))*(H-50);g.fillStyle=k===0?lcd:(k%2?acc:ok);g.fillRect(x0+k*bw+2,H-24-hh,bw-4,hh);g.fillStyle='#ffffff70';g.fillText(k+1,x0+k*bw+bw/2-3,H-10)});
+  };
+  [rg,sel,chk].forEach(x=>x.addEventListener('input',()=>reduceMotion()&&draw(0)));
+  loop(w,draw);if(reduceMotion())draw(0);
+}
+function widgetSample(el){
+  el.innerHTML=`<div class="wtitle">Campionamento · quante misure per ciclo?</div>`;
+  const {c,g,W,H}=makeCanvas(el,220);el.appendChild(c);
+  const ctl=document.createElement('div');ctl.className='wctl';
+  ctl.innerHTML=`<label>Campioni per ciclo <input type="range" min="1.2" max="24" step=".1" value="10"></label>
+    <label>Bit <input type="range" min="2" max="8" step="1" value="5"></label><span class="wout"></span>`;
+  el.appendChild(ctl);
+  const [rs,rb]=ctl.querySelectorAll('input'),out=ctl.querySelector('.wout');
+  const w={raf:0};const acc=cssVar('--accent'),dim=cssVar('--dim'),err=cssVar('--err'),lcd=cssVar('--lcd-text');
+  const draw=t=>{
+    const spc=+rs.value,bits=+rb.value,levels=2**bits,cycles=3,mid=H/2,amp=H*.38,ph=t*.6;
+    const nS=Math.floor(spc*cycles),q=v=>Math.round((v+1)/2*(levels-1))/(levels-1)*2-1;
+    g.clearRect(0,0,W,H);
+    g.beginPath();for(let x=0;x<=W;x+=2){const y=mid-Math.sin(x/W*cycles*2*Math.PI+ph)*amp;x?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle=dim;g.lineWidth=1.5;g.stroke();
+    const pts=[];for(let n=0;n<=nS;n++){const x=n/spc/cycles*W;pts.push([x,q(Math.sin(n/spc*2*Math.PI+ph))])}
+    g.beginPath();pts.forEach(([x,v],i)=>{const y=mid-v*amp;if(!i)g.moveTo(x,y);else{g.lineTo(x,mid-pts[i-1][1]*amp);g.lineTo(x,y)}});g.strokeStyle=acc;g.lineWidth=2;g.stroke();
+    for(const [x,v] of pts){g.strokeStyle='#ffb54766';g.beginPath();g.moveTo(x,mid);g.lineTo(x,mid-v*amp);g.stroke();g.fillStyle=lcd;g.beginPath();g.arc(x,mid-v*amp,3,0,7);g.fill()}
+    let msg=`${spc.toFixed(1)} campioni/ciclo · ${levels} livelli`;
+    if(spc<2){ // aliasing: la frequenza "rimbalza"
+      const fa=Math.abs(1-Math.round(1/spc)*spc)/spc||0.0001;
+      g.beginPath();for(let x=0;x<=W;x+=2){const y=mid-Math.sin(x/W*cycles*2*Math.PI*fa*Math.sign(1/spc-Math.round(1/spc)||1)+ph)*amp;x?g.lineTo(x,y):g.moveTo(x,y)}
+      g.setLineDash([6,5]);g.strokeStyle=err;g.lineWidth=2;g.stroke();g.setLineDash([]);
+      msg+=' · sotto 2 campioni per ciclo: ALIASING, i punti disegnano un\'onda più lenta (tratteggiata)';
+    }else msg+=` · a 48 kHz sarebbe una nota di ${(48000/spc/1000).toFixed(1)} kHz`;
+    out.textContent=msg;
+  };
+  [rs,rb].forEach(x=>x.addEventListener('input',()=>reduceMotion()&&draw(0)));
+  loop(w,draw);if(reduceMotion())draw(0);
+}
+function widgetConv(el){
+  el.innerHTML=`<div class="wtitle">Convoluzione · ogni colpo lascia una scia a forma di IR</div>`;
+  const {c,g,W,H}=makeCanvas(el,250);el.appendChild(c);
+  const ctl=document.createElement('div');ctl.className='wctl';
+  ctl.innerHTML=`<label>IR <select><option value="cab">Cassa (corta)</option><option value="room">Stanza (lunga)</option></select></label><span class="wout">ingresso in alto · IR a destra · uscita (somma) in basso</span>`;
+  el.appendChild(ctl);
+  const sel=ctl.querySelector('select');const w={raf:0};
+  const acc=cssVar('--accent'),lcd=cssVar('--lcd-text'),dim=cssVar('--dim');
+  const N=120,hits=[[8,1],[30,.6],[44,-.8],[70,.9],[84,.45]];
+  const ir=type=>{const L=type==='cab'?16:60,a=[];for(let n=0;n<L;n++)a.push(Math.exp(-n/(type==='cab'?4:16))*Math.cos(n*(type==='cab'?1.3:.7))*(n?1:1));return a};
+  const draw=t=>{
+    const h=ir(sel.value),cur=reduceMotion()?N:Math.floor((t*22)%(N+30));
+    const plotW=W*.74,dx=plotW/N,row1=50,row2=H-55;
+    g.clearRect(0,0,W,H);g.font='10px Consolas, monospace';
+    g.fillStyle='#ffffff60';g.fillText('ingresso',4,12);g.fillText('uscita',4,row2-62);
+    g.strokeStyle='#ffffff14';[row1,row2].forEach(y=>{g.beginPath();g.moveTo(0,y);g.lineTo(plotW,y);g.stroke()});
+    for(const [n,a] of hits){g.strokeStyle=n<=cur?lcd:dim;g.lineWidth=3;g.beginPath();g.moveTo(n*dx,row1);g.lineTo(n*dx,row1-a*32);g.stroke()}
+    const y=new Array(N).fill(0);
+    for(const [n,a] of hits){if(n>cur)continue;
+      g.strokeStyle='#ffb54740';g.lineWidth=1;g.beginPath();
+      h.forEach((v,k)=>{if(n+k<N){y[n+k]+=a*v;const px=(n+k)*dx,py=row2-a*v*45;k?g.lineTo(px,py):g.moveTo(px,py)}});g.stroke()}
+    g.beginPath();for(let n=0;n<Math.min(N,cur);n++){const px=n*dx,py=row2-y[n]*45;n?g.lineTo(px,py):g.moveTo(px,py)}
+    g.strokeStyle=acc;g.lineWidth=2.4;g.shadowColor=acc;g.shadowBlur=8;g.stroke();g.shadowBlur=0;
+    if(cur<N){g.strokeStyle='#ffffff40';g.setLineDash([3,4]);g.beginPath();g.moveTo(cur*dx,0);g.lineTo(cur*dx,H);g.stroke();g.setLineDash([])}
+    const x0=plotW+20,iw=W-x0-6;g.fillStyle='#ffffff60';g.fillText('IR',x0,12);
+    g.strokeStyle=lcd;g.lineWidth=2;g.beginPath();h.forEach((v,k)=>{const px=x0+k/h.length*iw,py=row1+30-v*40;k?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();
+  };
+  sel.addEventListener('input',()=>reduceMotion()&&draw(0));
+  loop(w,draw);if(reduceMotion())draw(0);
+}
+function initWidgets(){
+  stopWidgets();
+  document.querySelectorAll('.art .g-timeline div').forEach((d,i)=>d.style.setProperty('--i',i));
+  if(reduceMotion())document.querySelectorAll('.art svg').forEach(s=>s.pauseAnimations&&s.pauseAnimations());
+  for(const el of document.querySelectorAll('[data-widget]')){
+    const k=el.dataset.widget;
+    if(k==='clip')widgetClip(el);else if(k==='sample')widgetSample(el);else if(k==='conv')widgetConv(el);
+  }
+}
+
+/* ============ Render ============ */
+function render(){
+  stopWidgets();
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
+  const m=$('#main');
+  m.innerHTML=ui.tab==='preset'?viewPreset():ui.tab==='catture'?viewCaptures():ui.tab==='dispositivo'?viewDevice():ui.tab==='riferimenti'?viewRefs():ui.tab==='guida'?viewGuide():viewLab();
+  if(ui.tab==='guida')initWidgets();
+  const drop=$('#drop');
+  if(drop){
+    drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+    drop.ondragleave=()=>drop.classList.remove('over');
+    drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addCaptureFiles([...e.dataTransfer.files])};
+  }
+}
+
+/* ============ Import / Export ============ */
+// Scheda di impostazione per un dispositivo: i file nativi sono binari non documentati
+// (vedi Laboratorio formato), quindi si esporta una guida passo-passo + JSON adattato.
+function deviceExport(p,dev){
+  const L=dev.layout,used={},rows=[],skipped=[],notes=[];
+  const namOn=p.chain.some(b=>b.enabled&&b.type==='NAM');
+  for(const b of p.chain){
+    const cat=CATALOG[b.type],c=b.captureId?capture(b.captureId):null;
+    const what=`${cat.label} · ${b.model}${c?` · ${c.meta.displayName||c.fileName}`:''}`;
+    if(b.type==='VOL'){notes.push(`Volume: usa ${L.vol} (${fmtN(b.params.level)} dB in Pedal Lab).`);continue}
+    if(dev.namNoCab&&namOn&&['AMP','CAB','IR'].includes(b.type)){skipped.push(`${what} — disattivato dal dispositivo quando il NAM è acceso`);continue}
+    const slot=(L.map[b.type]||[]).find(s=>!used[s]);
+    if(!slot){skipped.push(`${what} — nessuno slot libero (${(L.map[b.type]||['?']).join('/')} già occupato)`);continue}
+    used[slot]=1;
+    rows.push({slot,label:b.type==='NAM'?L.namLabel:b.type==='IR'?L.irLabel:slot,enabled:b.enabled,type:b.type,model:b.model,
+      capture:c?{file:c.fileName,name:c.meta.displayName||'',gearType:c.meta.gearType||''}:null,
+      params:CATALOG[b.type].models[b.model].map(d=>({name:d.label,value:b.params[d.key],unit:d.unit})),unsure:L.unsure.includes(slot)});
+  }
+  rows.sort((a,b)=>L.slots.indexOf(a.slot)-L.slots.indexOf(b.slot));
+  const saved=db.profile;db.profile={...saved,...dev};const warns=checkPreset(p);db.profile=saved;
+  const line='─'.repeat(60),out=[];
+  out.push(`PEDAL LAB → ${dev.name}`,`Preset: ${p.name}`);
+  if(p.author)out.push(p.author);
+  out.push(`Creato il ${new Date().toLocaleString()}`,line,
+    'Impostazione blocco per blocco (nell\'ordine della catena del dispositivo).',
+    'I valori sono quelli di Pedal Lab: la scala dei controlli sul dispositivo può essere diversa, regola a orecchio.','');
+  rows.forEach((r,i)=>{
+    if(i)out.push('');
+    out.push(`${i+1}. [${r.label}] ${r.enabled?'ON':'OFF'} — ${CATALOG[r.type].label} · ${r.model}${r.unsure?'  (nome slot da verificare sul dispositivo)':''}`);
+    if(r.capture)out.push(`   File da caricare: ${r.capture.file}${r.capture.gearType?` (tipo ${r.capture.gearType})`:''}`);
+    out.push('   '+r.params.map(x=>`${x.name} ${fmtN(x.value)}${x.unit?' '+x.unit:''}`).join(' · '));
+  });
+  if(notes.length)out.push('',...notes);
+  if(skipped.length)out.push('','NON TRASFERIBILE:',...skipped.map(s=>'  - '+s));
+  if(warns.length)out.push('','AVVISI:',...warns.map(([t,m])=>`  [${t==='err'?'ERRORE':t==='warn'?'ATTENZIONE':'INFO'}] ${m}`));
+  const caps=rows.filter(r=>r.capture);
+  if(caps.length)out.push('','File da importare con il software del dispositivo:',...caps.map(r=>`  - ${r.capture.file}`),'  (li trovi in catture/nam e catture/ir del progetto)');
+  if(dev.notes)out.push('',line,'Note sul dispositivo: '+dev.notes,dev.src?`Riferimento: ${dev.src.url}`:'');
+  return {text:out.join('\n').replace(/\n{3,}/g,'\n\n'),
+    json:{format:'pedal-lab-device-sheet',version:1,device:dev.name,preset:p.name,slots:rows,notTransferable:skipped,warnings:warns.map(w=>w[1])}};
+}
+function downloadText(name,text){
+  const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function exportPreset(p){
+  if(ui.exportFmt){
+    const dev=KNOWN_DEVICES[+ui.exportFmt],r=deviceExport(p,dev),base=safeName(p.name)+'_'+safeName(dev.name);
+    downloadText(base+'.txt',r.text);
+    setTimeout(()=>download(base+'.json',r.json),300);
+    status(`Esportata la scheda per ${dev.name}: ${base}.txt (istruzioni) e .json (dati).`);
+    return;
+  }
+  const caps=[...new Set(p.chain.map(b=>b.captureId).filter(Boolean))].map(capture).filter(Boolean);
+  download(safeName(p.name)+'.pedallab.json',{format:'pedal-lab-preset',version:1,preset:p,captures:caps});
+}
+function mergeCaptures(caps){for(const c of caps||[])if(!capture(c.id))db.captures.push(c)}
+function importJson(j){
+  if(j.format==='pedal-lab-preset'){
+    mergeCaptures(j.captures);
+    const p=j.preset;if(db.presets.some(x=>x.id===p.id))p.id=uid();
+    db.presets.push(p);ui.presetId=p.id;return '1 preset importato.';
+  }
+  if(j.format==='pedal-lab-library'){
+    mergeCaptures(j.captures);let n=0;
+    for(const p of j.presets||[]){if(db.presets.some(x=>x.id===p.id))p.id=uid();db.presets.push(p);n++}
+    return n+' preset importati (unione con la libreria esistente). Il profilo dispositivo non è stato toccato.';
+  }
+  throw new Error('formato non riconosciuto');
+}
+
+/* ============ Eventi ============ */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const act=el.dataset.act,id=el.dataset.id,p=curPreset();
+  if(['toggle','move','del-block'].includes(act))e.stopPropagation();
+  switch(act){
+    case 'tab':ui.tab=el.dataset.tab;break;
+    case 'sel-preset':ui.presetId=id;ui.blockId=null;break;
+    case 'new-preset':{const n=makePreset('Nuovo preset',['NR','AMP','CAB','RVB']);db.presets.push(n);ui.presetId=n.id;ui.blockId=null;save();break}
+    case 'dup-preset':{const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name+=' (copia)';c.chain.forEach(b=>b.id=uid());c.createdAt=c.updatedAt=Date.now();db.presets.push(c);ui.presetId=c.id;ui.blockId=null;save();break}
+    case 'del-preset':if(!confirm(`Eliminare "${p.name}"? Non si può annullare (a meno di un backup esportato).`))return;
+      db.presets=db.presets.filter(x=>x.id!==p.id);ui.presetId=db.presets[0]?.id;ui.blockId=null;save();break;
+    case 'export-preset':exportPreset(p);return;
+    case 'export-lib':download('pedallab-libreria-'+new Date().toISOString().slice(0,10)+'.json',{format:'pedal-lab-library',...db});return;
+    case 'import':$('#fileImport').click();return;
+    case 'sel-block':ui.blockId=id;break;
+    case 'toggle':{const b=p.chain.find(b=>b.id===id);b.enabled=!b.enabled;touch(p);break}
+    case 'move':{const i=p.chain.findIndex(b=>b.id===id),j=i+Number(el.dataset.dir);if(j<0||j>=p.chain.length)return;[p.chain[i],p.chain[j]]=[p.chain[j],p.chain[i]];touch(p);break}
+    case 'del-block':p.chain=p.chain.filter(b=>b.id!==id);if(ui.blockId===id)ui.blockId=null;touch(p);break;
+    case 'reset-block':{const b=curBlock();for(const d of CATALOG[b.type].models[b.model])b.params[d.key]=d.def;touch(p);break}
+    case 'add-capture':$('#fileCap').click();return;
+    case 'guide':ui.guide=id;try{localStorage.setItem('pedalLab.guide',id)}catch(e){}render();window.scrollTo({top:0,behavior:'smooth'});return;
+    case 'ref-more':ui.refs.limit+=30;$('#refres').innerHTML=viewRefResults();return;
+    case 'ref-preset':{const v=REFS.videos.find(x=>x.id===id);const n=presetFromVideo(v);db.presets.push(n);ui.presetId=n.id;ui.blockId=null;ui.tab='preset';save();status(`Bozza "${n.name}" creata nella libreria.`);break}
+    case 'del-capture':{const n=db.presets.filter(x=>x.chain.some(b=>b.captureId===id)).length;
+      if(n&&!confirm(`Questa cattura è usata in ${n} preset: i blocchi resteranno senza file. Rimuovere?`))return;
+      db.captures=db.captures.filter(c=>c.id!==id);save();break}
+    default:return;
+  }
+  render();
+});
+document.addEventListener('input',e=>{
+  const el=e.target,p=curPreset();
+  if(el.dataset.field){
+    const f=el.dataset.field;p[f]=f==='tags'?el.value.split(',').map(s=>s.trim()).filter(Boolean):el.value;touch(p);
+    const li=document.querySelector(`#plist li[data-id="${p.id}"] .pn`);if(li&&f==='name')li.textContent=p.name;
+  }else if(el.dataset.param){
+    const b=curBlock(),d=CATALOG[b.type].models[b.model].find(x=>x.key===el.dataset.param);
+    b.params[d.key]=clamp(el.value,d);$('#v-'+d.key).textContent=fmtN(b.params[d.key])+' '+d.unit;touch(p);
+  }else if(el.dataset.bind==='filter'){ui.filter=el.value;$('#plist').innerHTML=viewPresetList();}
+  else if(el.dataset.prof&&el.type!=='checkbox'&&el.tagName!=='SELECT'){
+    const k=el.dataset.prof;db.profile[k]=el.type==='number'?Math.max(0,parseInt(el.value)||0):el.value;saveSoon();
+  }else if(el.dataset.capname){const c=capture(el.dataset.capname);c.meta.displayName=el.value;saveSoon();}
+  else if(el.dataset.bind==='search'){ui.lab.search=el.value;render();const s=document.querySelector('[data-bind="search"]');s.focus();}
+  else if(el.dataset.bind==='rq'){ui.refs.q=el.value;ui.refs.limit=30;clearTimeout(refsTimer);refsTimer=setTimeout(()=>{$('#refres').innerHTML=viewRefResults()},250);}
+});
+document.addEventListener('change',async e=>{
+  const el=e.target,p=curPreset();
+  if(el.dataset.bind==='add-block'&&el.value){const b=makeBlock(el.value);p.chain.push(b);ui.blockId=b.id;touch(p);render();}
+  else if(el.dataset.bind==='export-fmt'){ui.exportFmt=el.value;try{localStorage.setItem('pedalLab.exportFmt',el.value)}catch(e){}render();}
+  else if(el.dataset.bind==='add-template'&&el.value){const n=fromTemplate(TEMPLATES[+el.value]);db.presets.push(n);ui.presetId=n.id;ui.blockId=null;save();render();status(`Template "${n.name}" aggiunto alla libreria.`);}
+  else if(el.dataset.bind==='known-device'&&el.value){
+    const d=KNOWN_DEVICES[+el.value];
+    if(!confirm(`Sostituire il profilo attuale "${db.profile.name}" con "${d.name}"?`)){el.value='';return}
+    db.profile={...db.profile,...JSON.parse(JSON.stringify(d))};save();render();status(`Profilo "${d.name}" caricato. Verifica i valori sul manuale.`);}
+  else if(['rch','rtag','rtx'].includes(el.dataset.bind)){
+    const R=ui.refs;if(el.dataset.bind==='rch')R.ch=el.value;else if(el.dataset.bind==='rtag')R.tag=el.value;else R.onlyTx=el.checked;
+    R.limit=30;$('#refres').innerHTML=viewRefResults();}
+  else if(el.dataset.bind==='model'){const b=curBlock(),np={};for(const d of CATALOG[b.type].models[el.value])np[d.key]=d.key in b.params?clamp(b.params[d.key],d):d.def;b.model=el.value;b.params=np;touch(p);render();}
+  else if(el.dataset.bind==='capture'){curBlock().captureId=el.value||null;touch(p);render();}
+  else if(el.dataset.prof&&(el.type==='checkbox'||el.tagName==='SELECT')){db.profile[el.dataset.prof]=el.type==='checkbox'?el.checked:Number(el.value);save();}
+  else if(el.dataset.bind==='onlyDiff'){ui.lab.onlyDiff=el.checked;render();}
+  else if(el.dataset.lab){const f=el.files[0];if(!f)return;const k=el.dataset.lab;ui.lab[k]=new Uint8Array(await f.arrayBuffer());ui.lab[k+'Name']=f.name;render();}
+  else if(el.id==='fileCap'){await addCaptureFiles([...el.files]);el.value='';}
+  else if(el.id==='fileImport'){
+    const f=el.files[0];el.value='';if(!f)return;
+    try{const msg=importJson(JSON.parse(await f.text()));save();ui.tab='preset';render();status(msg);}
+    catch(err){status('Importazione non riuscita: '+err.message,true);}
+  }
+});
+
+render();
+if(!load())save();
+</script>
+</body>
+</html>

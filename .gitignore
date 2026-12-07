@@ -1,0 +1,17 @@
+# Build e dipendenze scaricate
+desktop/build/
+desktop/third_party/asiosdk/
+desktop/installer/Output/
+
+# Dati personali/pesanti (non versionati)
+trascrizioni/
+riferimenti/indice-trascrizioni.js
+catture/**/*.nam
+catture/**/*.wav
+
+# Stato degli esecutori di piani
+.superpowers/
+
+# Varie
+__pycache__/
+*.pyc
