@@ -21,6 +21,8 @@ public:
 
     NamBlock& nam() { return namBlock; }
     IrBlock& ir() { return irBlock; }
+    const NamBlock& nam() const { return namBlock; }
+    const IrBlock& ir() const { return irBlock; }
     float inputPeak() const { return inPeak.load(); }
     float outputPeak() const { return outPeak.load(); }
     int latencySamples() const { return irBlock.latencySamples(); }
