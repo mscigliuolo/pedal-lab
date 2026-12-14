@@ -47,6 +47,10 @@ if(PEDALLAB_ASIO)
   target_include_directories(PedalLab PRIVATE "${ASIO_SDK_DIR}/common")
 endif()
 
+# ---- Tool di rendering offline ----
+add_executable(pedallab-render src/tools/render_main.cpp)
+target_link_libraries(pedallab-render PRIVATE pedallab_core)
+
 # ---- Test ----
 enable_testing()
 add_subdirectory(tests)

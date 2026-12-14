@@ -6,3 +6,13 @@ target_compile_definitions(pedallab_tests PRIVATE
   PEDALLAB_NAM_MODELS="${NAM_EXAMPLE_MODELS_DIR}")
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 catch_discover_tests(pedallab_tests)
+
+# ---- Test del tool di rendering (CTest esegue il programma) ----
+add_executable(pedallab_wavtool wavtool_main.cpp)
+target_link_libraries(pedallab_wavtool PRIVATE juce::juce_audio_formats juce::juce_recommended_config_flags)
+target_compile_definitions(pedallab_wavtool PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=0)
+add_dependencies(pedallab_tests pedallab_wavtool pedallab-render)
+add_test(NAME render_cli COMMAND ${CMAKE_COMMAND}
+  -DRENDER=$<TARGET_FILE:pedallab-render> -DWAVTOOL=$<TARGET_FILE:pedallab_wavtool>
+  -DMODEL=${NAM_EXAMPLE_MODELS_DIR}/wavenet.nam -DWORK=${CMAKE_CURRENT_BINARY_DIR}/render_cli
+  -P ${CMAKE_CURRENT_SOURCE_DIR}/test_render_cli.cmake)
