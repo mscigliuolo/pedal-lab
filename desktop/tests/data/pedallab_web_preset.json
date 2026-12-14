@@ -1,0 +1,25 @@
+{
+  "format": "pedal-lab-preset",
+  "version": 1,
+  "preset": {
+    "id": "t3mpl4t",
+    "name": "NAM su pedaliera compatta (GP-5/GP-50/Smart Box)",
+    "author": "Riferimento: https://www.youtube.com/watch?v=3cj8Q6NYrzA",
+    "tags": ["nam", "template", "valeton", "sonicake"],
+    "notes": "Template di prova esportato da Pedal Lab web.",
+    "createdAt": 1796000000000,
+    "updatedAt": 1796000000000,
+    "chain": [
+      { "id": "b1", "type": "NR", "model": "Noise Gate", "enabled": true, "params": { "thresh": -60, "release": 80 }, "captureId": null },
+      { "id": "b2", "type": "COMP", "model": "Studio Comp", "enabled": true, "params": { "thresh": -20, "ratio": 4, "attack": 10, "level": 50 }, "captureId": null },
+      { "id": "b3", "type": "NAM", "model": "NAM Capture", "enabled": true, "params": { "in": 0, "out": -3 }, "captureId": "c1" },
+      { "id": "b4", "type": "EQ", "model": "EQ 5 bande", "enabled": true, "params": { "b100": -6, "b400": 0, "b800": 2, "b1600": 0, "b3200": 2, "level": 0 }, "captureId": null },
+      { "id": "b5", "type": "MOD", "model": "Chorus", "enabled": true, "params": { "rate": 1.2, "depth": 50, "mix": 50 }, "captureId": null },
+      { "id": "b6", "type": "DLY", "model": "Digital", "enabled": true, "params": { "time": 380, "feedback": 30, "mix": 25 }, "captureId": null },
+      { "id": "b7", "type": "RVB", "model": "Plate", "enabled": true, "params": { "decay": 2, "predelay": 20, "tone": 50, "mix": 25 }, "captureId": null }
+    ]
+  },
+  "captures": [
+    { "id": "c1", "kind": "nam", "fileName": "amp.nam", "size": 300000, "meta": { "gearType": "amp_cab", "sampleRate": 48000 }, "addedAt": 1796000000000 }
+  ]
+}
