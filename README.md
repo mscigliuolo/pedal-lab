@@ -47,6 +47,13 @@ I file di preset di Valeton, Sonicake e Hotone sono quasi sempre binari e senza 
 
 Quando la mappa è abbastanza completa, si può aggiungere un importatore/esportatore nel formato nativo. Così i preset passano da Pedal Lab alla pedaliera e viceversa.
 
+## Pedal Lab Desktop
+
+Nella cartella `desktop/` c'è un'app Windows (più plugin VST3) che suona davvero: prende la chitarra dalla scheda audio e la fa passare in noise gate → NAM → IR → EQ → delay → riverbero, in tempo reale. Apre anche i preset esportati da questa pagina (i blocchi che non gestisce vengono elencati e ignorati).
+
+Installazione, compilazione, ASIO, render offline e limiti: vedi [desktop/README.md](desktop/README.md).
+
+---
 ## Roadmap verso NAM
 
 1. **Ora**: catalogare le catture `.nam` e le IR, costruire preset "ibridi" e verificare la compatibilità con il dispositivo.
