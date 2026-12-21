@@ -41,6 +41,8 @@ public:
     bool hasIr() const { return chain.ir().hasIr(); }
     juce::String namPath() const { return namFile; }
     juce::String irPath() const { return irFile; }
+    double namSampleRate() const { return chain.nam().modelSampleRate(); }
+    const LoadResult& irInfo() const { return irResult; }
     juce::String sampleRateWarning() const { return chain.nam().sampleRateWarning(currentRate); }
     float inputPeak() const { return chain.inputPeak(); }
     float outputPeak() const { return chain.outputPeak(); }
@@ -57,6 +59,7 @@ private:
     // ID (String già costruite) e valori grezzi: nessuna allocazione in processBlock.
     std::vector<std::pair<juce::String, std::atomic<float>*>> rawParams;
     juce::String namFile, irFile;
+    LoadResult irResult;
     double currentRate = 48000.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PedalLabProcessor)

@@ -1,5 +1,4 @@
 #include "PluginProcessor.h"
-#include "PluginEditor.h"
 
 PedalLabProcessor::PedalLabProcessor()
     : AudioProcessor(BusesProperties()
@@ -43,8 +42,6 @@ void PedalLabProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     for (int c = 2; c < buffer.getNumChannels(); ++c) buffer.clear(c, 0, n);
 }
 
-juce::AudioProcessorEditor* PedalLabProcessor::createEditor() { return new PedalLabEditor(*this); }
-
 void PedalLabProcessor::setParamValue(const juce::String& id, float value)
 {
     if (auto* prm = apvts.getParameter(id))
@@ -65,6 +62,7 @@ LoadResult PedalLabProcessor::loadIr(const juce::File& f)
     if (r.ok)
     {
         irFile = f.getFullPathName();
+        irResult = r;
         setLatencySamples(chain.latencySamples());
     }
     return r;

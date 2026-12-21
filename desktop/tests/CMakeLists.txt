@@ -1,7 +1,8 @@
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp)
 add_executable(pedallab_tests ${TEST_SOURCES}
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/plugin/PluginProcessor.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../src/plugin/PluginEditor.cpp)
+  ${CMAKE_CURRENT_SOURCE_DIR}/EditorStub.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/plugin/Bridge.cpp)
 target_link_libraries(pedallab_tests PRIVATE pedallab_core Catch2::Catch2WithMain)
 target_compile_definitions(pedallab_tests PRIVATE
   PEDALLAB_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"

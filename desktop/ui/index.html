@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedal Lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><h1>PEDAL <span>LAB</span></h1><small>desktop</small></div>
+  <div class="tools">
+    <button id="btn-load-preset">Apri preset</button>
+    <button id="btn-save-preset">Salva preset</button>
+    <button id="btn-load-nam">Carica NAM</button>
+    <button id="btn-load-ir">Carica IR</button>
+    <button id="btn-audio" hidden>Impostazioni audio</button>
+  </div>
+  <div class="meters">
+    <label>IN <meter id="m-in" min="0" max="1" low="0.5" high="0.89" optimum="0.3"></meter></label>
+    <label>OUT <meter id="m-out" min="0" max="1" low="0.5" high="0.89" optimum="0.3"></meter></label>
+    <span class="lcd" id="latency">— ms</span>
+  </div>
+</header>
+<main>
+  <section id="warnings"></section>
+  <section class="files">
+    <div><span>NAM</span> <output class="lcd" id="nam-file">nessun modello</output></div>
+    <div><span>IR</span> <output class="lcd" id="ir-file">nessuna IR</output></div>
+  </section>
+  <section class="chain" id="chain"></section>
+  <section class="panel" id="panel"></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

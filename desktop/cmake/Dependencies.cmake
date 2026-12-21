@@ -20,7 +20,18 @@ FetchContent_Declare(catch2
   GIT_TAG        v3.16.1
   GIT_SHALLOW    TRUE)
 
-FetchContent_MakeAvailable(juce catch2 namcore)
+# SDK WebView2 (pacchetto NuGet, BSD): serve a JUCE per l'interfaccia web, collegato staticamente.
+# FindWebView2 di JUCE cerca una cartella "*Microsoft.Web.WebView2*" in JUCE_WEBVIEW2_PACKAGE_LOCATION.
+set(WEBVIEW2_VERSION 1.0.4402.50)
+FetchContent_Declare(webview2
+  URL https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/${WEBVIEW2_VERSION}/microsoft.web.webview2.${WEBVIEW2_VERSION}.nupkg
+  URL_HASH SHA256=ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b
+  DOWNLOAD_NAME webview2.zip
+  SOURCE_DIR ${CMAKE_BINARY_DIR}/_deps/webview2/Microsoft.Web.WebView2.${WEBVIEW2_VERSION}
+  SOURCE_SUBDIR _no_cmake_)
+
+FetchContent_MakeAvailable(juce catch2 namcore webview2)
+set(JUCE_WEBVIEW2_PACKAGE_LOCATION ${CMAKE_BINARY_DIR}/_deps/webview2)
 
 # NAM core: non usiamo il suo CMakeLists (compila anche i suoi tool); creiamo una libreria statica.
 file(GLOB NAM_SOURCES "${namcore_SOURCE_DIR}/NAM/*.cpp" "${namcore_SOURCE_DIR}/NAM/*/*.cpp")
