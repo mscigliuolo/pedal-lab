@@ -54,8 +54,8 @@ void IrBlock::reset()
 void IrBlock::updateFilters()
 {
     const float nyq = (float) sampleRate * 0.49f;
-    *lowCut.coefficients = *juce::dsp::IIR::Coefficients<float>::makeHighPass(sampleRate, std::clamp(lowCutHz, 10.0f, nyq));
-    *highCut.coefficients = *juce::dsp::IIR::Coefficients<float>::makeLowPass(sampleRate, std::clamp(highCutHz, 100.0f, nyq));
+    *lowCut.coefficients = juce::dsp::IIR::ArrayCoefficients<float>::makeHighPass(sampleRate, std::clamp(lowCutHz, 10.0f, nyq));
+    *highCut.coefficients = juce::dsp::IIR::ArrayCoefficients<float>::makeLowPass(sampleRate, std::clamp(highCutHz, 100.0f, nyq));
 }
 
 void IrBlock::process(float* x, int n) noexcept

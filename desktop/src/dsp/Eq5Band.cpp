@@ -28,7 +28,8 @@ void Eq5Band::updateBand(int b)
 {
     const auto gain = juce::Decibels::decibelsToGain(bandDb[(size_t) b]);
     // I coefficienti si ricalcolano solo quando il valore cambia (setBandDb confronta prima).
-    *filters[(size_t) b].coefficients = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(
+    // ArrayCoefficients non alloca: si può chiamare dal thread audio.
+    *filters[(size_t) b].coefficients = juce::dsp::IIR::ArrayCoefficients<float>::makePeakFilter(
         sampleRate, frequencies[(size_t) b], 1.0, gain);
 }
 
