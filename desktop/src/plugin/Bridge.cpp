@@ -10,6 +10,9 @@ juce::var obj(std::initializer_list<std::pair<const char*, juce::var>> props)
     return juce::var(o);
 }
 
+// I percorsi possono arrivare dalla rete: juce::File accetta solo quelli assoluti.
+bool validPath(const juce::var& v) { return juce::File::isAbsolutePath(v.toString()); }
+
 juce::var fail(const juce::String& error) { return obj({ { "ok", false }, { "error", error } }); }
 
 // Valori interi scritti come interi nel JSON ("dly_time": 500).
@@ -53,11 +56,14 @@ juce::var Bridge::call(const juce::String& fn, const juce::Array<juce::var>& arg
     if (fn == "loadFile")
     {
         const auto kind = arg(0).toString();
+        if (!validPath(arg(1))) return fail(tr("percorso non valido: ") + arg(1).toString());
         const juce::File f(arg(1).toString());
         if (kind == "nam") return loadResultToJson(proc.loadNam(f));
         if (kind == "ir") return loadResultToJson(proc.loadIr(f));
         return fail(tr("tipo di file sconosciuto: ") + kind);
     }
+    if (fn == "loadPreset" || fn == "savePreset")
+        if (!validPath(arg(0))) return fail(tr("percorso non valido: ") + arg(0).toString());
     if (fn == "loadPreset") return reportToJson(proc.loadPreset(juce::File(arg(0).toString())));
     if (fn == "savePreset")
     {

@@ -19,6 +19,7 @@ public:
 
     void prepare(double sampleRate, int maxBlock);
     LoadResult load(const juce::File& file);
+    void unload(); // senza modello il blocco lascia passare il segnale
     void setInputDb(float db);
     void setOutputDb(float db);
     void process(float* mono, int n) noexcept;

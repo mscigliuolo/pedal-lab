@@ -66,6 +66,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 20px}
   background:linear-gradient(90deg,#9a9aa2,#e4e4ea 45%,#8a8a92);box-shadow:0 2px 4px #000c,inset 0 0 0 1px #ffffff40}
 .prm input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent-glow),0 2px 4px #000c}
 .prm output{text-align:right}
+/* Finestra bassa o stretta: l'intestazione scorre via, così non copre i file NAM/IR. */
+@media(max-height:560px),(max-width:600px){header{position:static}}
 @media(max-width:600px){.prm{grid-template-columns:1fr 84px}.prm>span{grid-column:1/-1}.meters{margin-left:0}}
 
 .warn{position:relative;padding:8px 12px 8px 30px;border-radius:7px;margin:6px 0;font-size:13px;border:1px solid}

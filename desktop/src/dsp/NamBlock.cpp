@@ -58,6 +58,17 @@ LoadResult NamBlock::load(const juce::File& file)
     return r;
 }
 
+void NamBlock::unload()
+{
+    if (auto old = active.exchange(nullptr))
+    {
+        std::lock_guard<std::mutex> lock(garbageMutex);
+        garbage.push_back(std::move(old));
+    }
+    modelRate = 0.0;
+    collectGarbage();
+}
+
 void NamBlock::collectGarbage()
 {
     std::lock_guard<std::mutex> lock(garbageMutex);

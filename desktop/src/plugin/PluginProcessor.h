@@ -54,6 +54,8 @@ public:
 
 private:
     void setParamValue(const juce::String& id, float value);
+    // Carica le due catture; quella senza percorso, mancante o non valida viene tolta.
+    juce::StringArray applyCaptures(const juce::String& namPath, const juce::String& irPath);
 
     SignalChain chain;
     // ID (String già costruite) e valori grezzi: nessuna allocazione in processBlock.

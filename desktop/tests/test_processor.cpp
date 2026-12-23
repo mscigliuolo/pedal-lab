@@ -77,3 +77,91 @@ TEST_CASE("processor: save and load preset")
     REQUIRE(getParam(b, "rvb_on") == 1.0f);
     REQUIRE(std::abs(getParam(b, "rvb_mix") - 40.0f) < 0.01f);
 }
+
+namespace
+{
+juce::File tempDir(const char* name)
+{
+    auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("pedallab_tests").getChildFile(name);
+    dir.deleteRecursively();
+    dir.createDirectory();
+    return dir;
+}
+
+juce::File writeIr(const juce::File& dir)
+{
+    const auto f = dir.getChildFile("ir.wav");
+    juce::AudioBuffer<float> b(1, 64);
+    b.clear();
+    b.setSample(0, 0, 1.0f);
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(new juce::FileOutputStream(f), 48000.0, 1, 24, {}, 0));
+    REQUIRE(w != nullptr);
+    REQUIRE(w->writeFromAudioSampleBuffer(b, 0, 64));
+    return f;
+}
+
+void requireNoCaptures(PedalLabProcessor& p)
+{
+    REQUIRE_FALSE(p.hasModel());
+    REQUIRE_FALSE(p.hasIr());
+    REQUIRE(p.namPath().isEmpty());
+    REQUIRE(p.irPath().isEmpty());
+    REQUIRE(p.namSampleRate() == 0.0);
+    REQUIRE(p.irInfo().lengthSamples == 0);
+    REQUIRE(p.sampleRateWarning().isEmpty());
+}
+} // namespace
+
+TEST_CASE("processor: preset without NAM and IR unloads the previous ones")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto dir = tempDir("unload");
+    PedalLabProcessor empty;
+    REQUIRE(empty.savePreset(dir.getChildFile("vuoto.json"), "Vuoto"));
+
+    PedalLabProcessor p;
+    REQUIRE(p.loadNam(model("wavenet.nam")).ok);
+    REQUIRE(p.loadIr(writeIr(dir)).ok);
+    REQUIRE(p.loadPreset(dir.getChildFile("vuoto.json")).ok);
+    requireNoCaptures(p);
+}
+
+TEST_CASE("processor: preset with missing files unloads the previous ones and reports them")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto dir = tempDir("unload_missing");
+    dir.getChildFile("p.json").replaceWithText(
+        R"({"format":"pedal-lab-desktop-preset","version":1,"name":"x","params":{},"nam":{"path":"C:/non/esiste.nam"},"ir":{"path":"C:/non/esiste.wav"}})");
+
+    PedalLabProcessor p;
+    REQUIRE(p.loadNam(model("wavenet.nam")).ok);
+    REQUIRE(p.loadIr(writeIr(dir)).ok);
+    const auto r = p.loadPreset(dir.getChildFile("p.json"));
+    REQUIRE(r.ok);
+    REQUIRE(r.missingFiles.size() == 2);
+    requireNoCaptures(p);
+}
+
+TEST_CASE("processor: an unreadable preset keeps the current sound")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    PedalLabProcessor p;
+    REQUIRE(p.loadNam(model("wavenet.nam")).ok);
+    REQUIRE_FALSE(p.loadPreset(juce::File("C:/non/esiste.json")).ok);
+    REQUIRE(p.hasModel());
+}
+
+TEST_CASE("processor: host state without NAM and IR unloads the previous ones")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    juce::MemoryBlock state;
+    PedalLabProcessor empty;
+    empty.getStateInformation(state);
+
+    PedalLabProcessor p;
+    REQUIRE(p.loadNam(model("wavenet.nam")).ok);
+    REQUIRE(p.loadIr(writeIr(tempDir("unload_state"))).ok);
+    p.setStateInformation(state.getData(), (int) state.getSize());
+    requireNoCaptures(p);
+}

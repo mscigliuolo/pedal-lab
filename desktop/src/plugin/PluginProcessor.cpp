@@ -68,6 +68,26 @@ LoadResult PedalLabProcessor::loadIr(const juce::File& f)
     return r;
 }
 
+juce::StringArray PedalLabProcessor::applyCaptures(const juce::String& namPath, const juce::String& irPath)
+{
+    juce::StringArray errors;
+    const auto exists = [](const juce::String& p) { return juce::File::isAbsolutePath(p) && juce::File(p).existsAsFile(); };
+    const auto loaded = [&](const LoadResult& r) { if (!r.ok) errors.add(r.message); return r.ok; };
+
+    if (!(exists(namPath) && loaded(loadNam(juce::File(namPath)))))
+    {
+        chain.nam().unload();
+        namFile.clear();
+    }
+    if (!(exists(irPath) && loaded(loadIr(juce::File(irPath)))))
+    {
+        chain.ir().unload();
+        irFile.clear();
+        irResult = {};
+    }
+    return errors;
+}
+
 ImportReport PedalLabProcessor::loadPreset(const juce::File& f)
 {
     auto report = loadPresetFile(f, libraryRoot);
@@ -79,11 +99,7 @@ ImportReport PedalLabProcessor::loadPreset(const juce::File& f)
         const auto it = report.preset.params.find(s.id);
         setParamValue(s.id, it != report.preset.params.end() ? it->second : s.def);
     }
-    const auto& pr = report.preset;
-    if (pr.namPath.isNotEmpty() && juce::File(pr.namPath).existsAsFile())
-        if (auto r = loadNam(juce::File(pr.namPath)); !r.ok) report.missingFiles.add(r.message);
-    if (pr.irPath.isNotEmpty() && juce::File(pr.irPath).existsAsFile())
-        if (auto r = loadIr(juce::File(pr.irPath)); !r.ok) report.missingFiles.add(r.message);
+    report.missingFiles.addArray(applyCaptures(report.preset.namPath, report.preset.irPath));
     return report;
 }
 
@@ -110,10 +126,8 @@ void PedalLabProcessor::setStateInformation(const void* data, int size)
     auto xml = getXmlFromBinary(data, size);
     if (xml == nullptr || !xml->hasTagName(apvts.state.getType())) return;
     auto state = juce::ValueTree::fromXml(*xml);
-    const juce::File nam(state["namPath"].toString()), ir(state["irPath"].toString());
     apvts.replaceState(state);
-    if (nam.existsAsFile()) loadNam(nam);
-    if (ir.existsAsFile()) loadIr(ir);
+    applyCaptures(state["namPath"].toString(), state["irPath"].toString());
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PedalLabProcessor(); }

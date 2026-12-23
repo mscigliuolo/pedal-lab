@@ -58,3 +58,23 @@ TEST_CASE("bridge: host parameter changes become paramChanged events")
     REQUIRE(events[0].second["id"].toString() == "eq_b400");
     REQUIRE(std::abs((float) events[0].second["value"] + 3.0f) < 0.01f);
 }
+
+TEST_CASE("bridge: rejects empty and relative paths")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    PedalLabProcessor p;
+    Bridge bridge(p);
+    const auto cwdFile = juce::File::getCurrentWorkingDirectory().getChildFile("relativo.json");
+    cwdFile.deleteFile();
+
+    for (const char* path : { "", "relativo.json" })
+        for (const auto& r : { bridge.call("loadFile", { juce::var("nam"), juce::var(path) }),
+                               bridge.call("loadFile", { juce::var("ir"), juce::var(path) }),
+                               bridge.call("loadPreset", { juce::var(path) }),
+                               bridge.call("savePreset", { juce::var(path), juce::var("x") }) })
+        {
+            REQUIRE_FALSE((bool) r["ok"]);
+            REQUIRE(r["error"].toString().startsWith("percorso non valido"));
+        }
+    REQUIRE_FALSE(cwdFile.exists());
+}
