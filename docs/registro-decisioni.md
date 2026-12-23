@@ -62,3 +62,5 @@ Beta: Ruling: licenza AGPLv3 per tutto il repository (scelta dell'utente; richie
 Beta: Ruling: l'installer si chiama sempre PedalLab-Setup.exe, così il link releases/latest/download/PedalLab-Setup.exe non cambia; la versione sta nel tag della Release.
 Beta: Ruling: un preset (o lo stato dell'host) senza NAM/IR, o con file mancanti o non validi, toglie le catture precedenti; un preset illeggibile lascia tutto com'era.
 Beta: fixed i 3 "minor (deferred)" qui sopra: preset senza NAM/IR, percorsi vuoti o relativi nel bridge, intestazione che copriva la riga dei file (ora non è più fissa sotto 560 px di altezza o 600 di larghezza).
+Beta: Ruling: ASIO sempre attivo (JUCE_ASIO=1) con gli header inclusi in JUCE 8.0.18, sotto GPLv3; tolta l'opzione PEDALLAB_ASIO. Provato solo con "Realtek ASIO": il driver si apre ma non consegna audio e con il solo ingresso si blocca. Da provare con una scheda audio esterna.
+Beta: da osservare: in una prova su 11 circa la finestra si è chiusa dopo ~3 s, senza crash registrato da Windows e senza ripetersi (forse chiusa a mano). Se ricapita, indagare.

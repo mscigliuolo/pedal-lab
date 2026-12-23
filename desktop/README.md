@@ -46,11 +46,9 @@ Risultati in `desktop/build/PedalLab_artefacts/Release/` (`Standalone/Pedal Lab.
 
 ### ASIO (latenza più bassa)
 
-Senza ASIO l'app usa WASAPI, che funziona con tutte le schede ma ha più latenza. Per abilitare ASIO:
+ASIO è sempre incluso: non serve scaricare lo SDK di Steinberg, perché JUCE contiene già i file necessari (usati sotto GPLv3). Per usarlo serve il driver ASIO **della tua scheda audio**: installalo dal sito del produttore, poi in **Impostazioni audio** scegli il tipo di dispositivo `ASIO`.
 
-1. scarica lo **ASIO SDK** dal sito di Steinberg (richiede di accettare la loro licenza);
-2. estrailo in `desktop/third_party/asiosdk`, in modo che esista `desktop/third_party/asiosdk/common/iasiodrv.h`;
-3. riconfigura con CMake: l'opzione `PEDALLAB_ASIO` si attiva da sola.
+Evita "Realtek ASIO", il driver delle schede integrate nei PC: nelle prove non ha trasmesso audio e può bloccarsi. Senza un driver ASIO della scheda, usa `Windows Audio`.
 
 ### Installer
 
@@ -80,7 +78,7 @@ pedallab-render chitarra-di.wav mio-preset.json risultato.wav --library "$env:US
 - Un solo modello NAM e una sola IR alla volta; catena fissa (l'ordine dei pedali non si cambia).
 - Dai preset di Pedal Lab web vengono importati gate, NAM, IR, EQ, delay, riverbero e volume. Compressore, drive, ampli, cassa, modulazione, wah e pitch non sono supportati: l'app li elenca e li ignora.
 - Nessun ricampionamento del modello NAM: la scheda va impostata alla frequenza del modello.
-- ASIO solo se compili con l'SDK di Steinberg (vedi sopra).
+- ASIO non ancora provato con una scheda audio esterna.
 - L'interfaccia è essenziale; quella definitiva è prevista in una fase successiva.
 
 ## Licenze

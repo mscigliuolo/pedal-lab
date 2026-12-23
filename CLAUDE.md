@@ -14,7 +14,7 @@ Rispondi in italiano, con un linguaggio semplice e senza riassunti lunghi.
 - `desktop/scripts/bt.sh [filtro-ctest]` (da Git Bash): build Release + test. CMake lo cerca nel PATH o nell'installazione WinGet.
 - I log finiscono in `desktop/build/logs/`: cercaci dentro con grep, non leggerli interi.
 - Requisiti e installer (Inno Setup, `desktop/installer/pedallab.iss`): vedi `desktop/README.md`.
-- ASIO: lo SDK Steinberg va scaricato in `desktop/third_party/asiosdk`, solo dopo aver chiesto all'utente.
+- ASIO è sempre attivo e usa gli header inclusi in JUCE (GPLv3): lo SDK Steinberg non serve.
 
 ## Regole di lavoro
 

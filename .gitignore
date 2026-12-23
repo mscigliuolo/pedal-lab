@@ -1,6 +1,5 @@
 # Build e dipendenze scaricate
 desktop/build/
-desktop/third_party/asiosdk/
 desktop/installer/Output/
 
 # Dati personali/pesanti (non versionati)

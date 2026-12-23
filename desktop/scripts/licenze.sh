@@ -21,6 +21,8 @@ add "Eigen - parti MINPACK" $N/Dependencies/eigen/COPYING.MINPACK
 H=$(mktemp); { echo "Copyright (c) 2013-2025 Niels Lohmann"; echo; sed -n '/Permission is hereby granted/,$p' $N/LICENSE; } > "$H"
 add "nlohmann/json (MIT)" "$H"
 add "Microsoft WebView2 SDK" "$(ls -d $D/webview2/Microsoft.Web.WebView2.*/LICENSE.txt)"
+add "Steinberg ASIO (usato sotto GPLv3, opzione b)" $J/juce_audio_devices/native/asio/LICENSE.txt
+add "Testo della GPLv3 (per ASIO)" desktop/licenze/GPL-3.0.txt
 add "VST3 SDK (MIT)" $J/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt
 add "LV2 (ISC)" $J/juce_audio_processors_headless/format_types/LV2_SDK/lv2/COPYING
 add "FLAC (BSD)" "$J/juce_audio_formats/codecs/flac/Flac Licence.txt"

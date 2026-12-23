@@ -10,14 +10,6 @@ endif()
 
 include(cmake/Dependencies.cmake)
 
-# ---- ASIO (opzionale: richiede lo Steinberg ASIO SDK in third_party/asiosdk) ----
-set(ASIO_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk")
-if(EXISTS "${ASIO_SDK_DIR}/common/iasiodrv.h")
-  option(PEDALLAB_ASIO "Abilita ASIO" ON)
-else()
-  option(PEDALLAB_ASIO "Abilita ASIO" OFF)
-endif()
-
 # ---- Core DSP + preset, senza UI ----
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/dsp/*.cpp src/preset/*.cpp)
 add_library(pedallab_core STATIC ${CORE_SOURCES} src/core_placeholder.cpp)
@@ -45,7 +37,8 @@ juce_add_plugin(PedalLab
 target_sources(PedalLab PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp src/plugin/Bridge.cpp)
 set_target_properties(PedalLab PROPERTIES PEDALLAB_WEB_UI TRUE)
 target_compile_definitions(PedalLab PUBLIC JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
-  JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
+  JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+  JUCE_ASIO=1) # header ASIO inclusi in JUCE, usati sotto GPLv3 (compatibile con l'AGPLv3 del progetto)
 
 # Interfaccia web incorporata (servita dalla WebView tramite BinaryData). juce.js = helper JS di JUCE.
 configure_file(${juce_SOURCE_DIR}/modules/juce_gui_extra/native/javascript/index.js
@@ -55,10 +48,6 @@ configure_file(${juce_SOURCE_DIR}/modules/juce_gui_extra/native/javascript/check
 juce_add_binary_data(PedalLabUi SOURCES ui/index.html ui/app.js ui/style.css ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js
   ${CMAKE_CURRENT_BINARY_DIR}/ui/check_native_interop.js)
 target_link_libraries(PedalLab PRIVATE pedallab_core PedalLabUi juce::juce_audio_utils juce::juce_gui_extra)
-if(PEDALLAB_ASIO)
-  target_compile_definitions(PedalLab PUBLIC JUCE_ASIO=1)
-  target_include_directories(PedalLab PRIVATE "${ASIO_SDK_DIR}/common")
-endif()
 
 # ---- Tool di rendering offline ----
 add_executable(pedallab-render src/tools/render_main.cpp)
