@@ -1,6 +1,7 @@
 ; Installer di Pedal Lab Desktop (Inno Setup 6).
 ; Compila prima la build Release:  cmake --build desktop/build --config Release
-; Poi:  ISCC.exe desktop\installer\pedallab.iss   → desktop\installer\Output\PedalLab-Setup-0.1.0.exe
+; Poi:  ISCC.exe desktop\installer\pedallab.iss   → desktop\installer\Output\PedalLab-Setup.exe
+; Il nome del file resta fisso: il link di download delle Release non cambia mai.
 
 #define AppName "Pedal Lab"
 #define AppVersion "0.1.0"
@@ -12,12 +13,14 @@
 AppId={{83D13D7B-A811-4E36-AB6A-DA368A3CF73D}
 AppName={#AppName}
 AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion} beta
+VersionInfoVersion={#AppVersion}
 AppPublisher=Pedal Lab
 DefaultDirName={autopf}\Pedal Lab
 DefaultGroupName=Pedal Lab
 DisableProgramGroupPage=yes
 OutputDir=Output
-OutputBaseFilename=PedalLab-Setup-{#AppVersion}
+OutputBaseFilename=PedalLab-Setup
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -38,6 +41,8 @@ Source: "{#Artefacts}\Standalone\Pedal Lab.exe"; DestDir: "{app}"; Flags: ignore
 Source: "{#Build}\Release\pedallab-render.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Artefacts}\VST3\Pedal Lab.vst3\*"; DestDir: "{commoncf64}\VST3\Pedal Lab.vst3"; Tasks: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\README.md"; DestDir: "{app}"; DestName: "LEGGIMI.md"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENZA.txt"; Flags: ignoreversion
+Source: "..\LICENZE-TERZE-PARTI.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Pedal Lab"; Filename: "{app}\Pedal Lab.exe"

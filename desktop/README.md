@@ -1,4 +1,4 @@
-# Pedal Lab Desktop (MVP)
+# Pedal Lab Desktop (beta 0.1.0)
 
 App Windows (più plugin VST3) che elabora la chitarra in tempo reale:
 
@@ -8,7 +8,7 @@ I preset sono file JSON. L'app apre anche i preset esportati da Pedal Lab web.
 
 ## Installare
 
-Avvia `PedalLab-Setup-0.1.0.exe`. Il programma di installazione:
+Avvia `PedalLab-Setup.exe`. L'installer non è firmato, quindi Windows può mostrare un avviso di sicurezza: scaricalo solo dalle Release di questo repository. Il programma di installazione:
 
 - mette `Pedal Lab.exe` (e lo strumento `pedallab-render.exe`) in `C:\Program Files\Pedal Lab`;
 - se lo scegli, mette il plugin in `C:\Program Files\Common Files\VST3\Pedal Lab.vst3`;
@@ -83,10 +83,8 @@ pedallab-render chitarra-di.wav mio-preset.json risultato.wav --library "$env:US
 - ASIO solo se compili con l'SDK di Steinberg (vedi sopra).
 - L'interfaccia è essenziale; quella definitiva è prevista in una fase successiva.
 
-## Licenze, da verificare prima di distribuire
+## Licenze
 
-- **JUCE** è sotto licenza AGPLv3 oppure commerciale. Se distribuisci l'app senza pubblicare il codice sotto AGPLv3, serve una licenza JUCE adatta. Va verificato prima di dare l'installer ad altri.
-- **ASIO SDK**: la licenza Steinberg non permette di ridistribuire l'SDK; i binari compilati con ASIO sono ammessi alle loro condizioni.
-- **VST3 SDK** (incluso in JUCE): licenza MIT dalla versione 3.8, ma controlla quella della versione usata.
-- **NeuralAmpModelerCore** (MIT) ed **Eigen** (MPL2): richiedono di riportare le note di licenza.
-- **WebView2**: l'SDK è di Microsoft; il runtime si installa a parte.
+Pedal Lab è software libero sotto **AGPLv3** (file `LICENSE` nel repository, `LICENZA.txt` nell'app installata), senza alcuna garanzia. Il codice sorgente è su https://github.com/mscigliuolo/pedal-lab.
+
+JUCE è usato sotto AGPLv3. I testi delle licenze delle altre librerie (NeuralAmpModelerCore, Eigen, VST3 SDK, WebView2 e altre) sono in `LICENZE-TERZE-PARTI.txt`; si rigenera con `desktop/scripts/licenze.sh` quando cambia una dipendenza.

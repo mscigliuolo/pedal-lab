@@ -56,3 +56,9 @@ Final: fixed EQ e filtri IR allocavano coefficienti (new) sul thread audio a ogn
 Final: minor (deferred): un preset senza NAM/IR lascia caricati il modello e l'IR precedenti (i parametri invece tornano ai default).
 Final: minor (deferred): il bridge accetta un percorso vuoto o relativo in loadFile/savePreset (via WebSocket): in Debug JUCE lancia un'asserzione; in Release risponde con un errore.
 Final: minor (deferred): con la finestra bassa l'intestazione fissa copre la riga dei file NAM/IR finché non si scorre la pagina.
+
+## Beta 0.1.0 (2026-12-23)
+Beta: Ruling: licenza AGPLv3 per tutto il repository (scelta dell'utente; richiesta da JUCE se si distribuisce senza licenza commerciale).
+Beta: Ruling: l'installer si chiama sempre PedalLab-Setup.exe, così il link releases/latest/download/PedalLab-Setup.exe non cambia; la versione sta nel tag della Release.
+Beta: Ruling: un preset (o lo stato dell'host) senza NAM/IR, o con file mancanti o non validi, toglie le catture precedenti; un preset illeggibile lascia tutto com'era.
+Beta: fixed i 3 "minor (deferred)" qui sopra: preset senza NAM/IR, percorsi vuoti o relativi nel bridge, intestazione che copriva la riga dei file (ora non è più fissa sotto 560 px di altezza o 600 di larghezza).

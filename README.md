@@ -71,3 +71,7 @@ riferimenti/    appunti, link e indice-trascrizioni.js (generato)
 trascrizioni/   trascrizioni dei video (.txt/.vtt) + _elenco.txt per canale
 strumenti/      indicizza_trascrizioni.py
 ```
+
+## Licenza
+
+[AGPLv3](LICENSE). Le librerie usate dall'app desktop hanno le loro licenze: vedi [desktop/LICENZE-TERZE-PARTI.txt](desktop/LICENZE-TERZE-PARTI.txt).
