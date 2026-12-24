@@ -6,23 +6,95 @@
 
 const std::vector<BlockTypeSpec>& blockTypes()
 {
+    // I sei pedali della 0.1 restano nel loro ordine: chainFromLegacy ci conta.
     static const std::vector<BlockTypeSpec> types {
-        { "gate", "Gate", "dinamica", "Toglie ronzio e fruscio quando non suoni. Di solito va all'inizio.", kMaxSlots, false, "gate_on",
+        { "gate", "Gate", "Dinamica", "Toglie ronzio e fruscio quando non suoni. Di solito va all'inizio.", kMaxSlots, false, "gate_on",
           { { "thresh", "Soglia", -90, 0, -60, 1, "dB", "gate_thresh" }, { "release", "Rilascio", 5, 500, 80, 1, "ms", "gate_release" } } },
-        { "nam", "NAM", "ampli", "La cattura di un ampli o di un pedale vero. Serve un file .nam.", 2, true, "nam_on",
+        { "comp", "Compressore", "Dinamica", "Avvicina le note forti a quelle deboli: il suono diventa più uniforme.", kMaxSlots, false, nullptr,
+          { { "thresh", "Soglia", -60, 0, -20, 1, "dB" },
+            { "ratio", "Ratio", 1, 20, 4, 0.5f, ":1" },
+            { "attack", "Attacco", 1, 100, 10, 1, "ms" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "sust", "Sustainer", "Dinamica", "Fa durare le note più a lungo, con una manopola sola.", kMaxSlots, false, nullptr,
+          { { "sustain", "Sustain", 0, 100, 60, 1, "%" },
+            { "tone", "Tono", 0, 100, 50, 1, "%" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "wah", "Wah", "Filtri e pitch", "Il suono \"parla\": un filtro che si apre e si chiude, anche seguendo la tua mano.", kMaxSlots, false, nullptr,
+          { { "pos", "Posizione", 0, 100, 50, 1, "%" },
+            { "q", "Risonanza", 0, 100, 50, 1, "%" },
+            { "auto", "Automatico", 0, 100, 50, 1, "%" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "harm", "Armonizzatore", "Filtri e pitch", "Aggiunge una seconda voce, più alta o più bassa di quanto scegli.", 4, false, nullptr,
+          { { "shift", "Intervallo", -24, 24, 12, 1, "st" },
+            { "mix", "Mix", 0, 100, 50, 1, "%" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "oct", "Octaver", "Filtri e pitch", "Aggiunge un'ottava sotto e una sopra alla nota che suoni.", 4, false, nullptr,
+          { { "sub", "Ottava sotto", 0, 100, 50, 1, "%" },
+            { "up", "Ottava sopra", 0, 100, 0, 1, "%" },
+            { "dry", "Diretto", 0, 100, 100, 1, "%" } } },
+        { "whammy", "Pitch Bend", "Filtri e pitch", "Fa scivolare l'intonazione, come una leva molto lunga.", 4, false, nullptr,
+          { { "shift", "Intervallo", -24, 24, 12, 1, "st" },
+            { "pos", "Pedale", 0, 100, 0, 1, "%" },
+            { "mix", "Mix", 0, 100, 100, 1, "%" } } },
+        { "boost", "Booster", "Distorsione", "Alza il volume senza cambiare il suono. Prima dell'ampli lo fa distorcere di più.", kMaxSlots, false, nullptr,
+          { { "boost", "Boost", 0, 20, 6, 0.5f, "dB" } } },
+        { "od", "Overdrive", "Distorsione", "Distorsione morbida, che segue la forza della mano.", kMaxSlots, false, nullptr,
+          { { "gain", "Gain", 0, 100, 40, 1, "%" },
+            { "tone", "Tono", 0, 100, 50, 1, "%" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "dist", "Distorsore", "Distorsione", "Distorsione piena e compatta, per rock e metal.", kMaxSlots, false, nullptr,
+          { { "gain", "Gain", 0, 100, 65, 1, "%" },
+            { "tone", "Tono", 0, 100, 50, 1, "%" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "fuzz", "Fuzz", "Distorsione", "Distorsione estrema e ronzante, dal sapore anni '60.", kMaxSlots, false, nullptr,
+          { { "fuzz", "Fuzz", 0, 100, 70, 1, "%" },
+            { "tone", "Tono", 0, 100, 50, 1, "%" },
+            { "level", "Livello", 0, 100, 50, 1, "%" } } },
+        { "amp", "Ampli", "Ampli e casse", "Un amplificatore già pronto, senza file. Dopo mettici una Cassa.", 4, false, nullptr,
+          { { "model", "Modello", 0, 3, 0, 1, "", nullptr, { "Clean", "Crunch", "Lead", "High Gain" } },
+            { "gain", "Gain", 0, 100, 40, 1, "%" },
+            { "bass", "Bassi", 0, 100, 50, 1, "%" },
+            { "mid", "Medi", 0, 100, 50, 1, "%" },
+            { "treble", "Acuti", 0, 100, 50, 1, "%" },
+            { "presence", "Presenza", 0, 100, 50, 1, "%" },
+            { "master", "Master", 0, 100, 60, 1, "%" } } },
+        { "nam", "NAM", "Ampli e casse", "La cattura di un ampli o di un pedale vero. Serve un file .nam.", 2, true, "nam_on",
           { { "in", "Ingresso", -24, 24, 0, 0.1f, "dB", "nam_in" }, { "out", "Uscita", -24, 24, 0, 0.1f, "dB", "nam_out" } } },
-        { "ir", "IR", "cassa", "La cassa e il microfono. Va dopo l'ampli, se la cattura non ha già la cassa.", 4, true, "ir_on",
+        { "cab", "Cassa", "Ampli e casse", "Una cassa con il microfono già pronta, senza file. Va dopo l'ampli.", kMaxSlots, false, nullptr,
+          { { "model", "Modello", 0, 2, 1, 1, "", nullptr, { "1x12", "2x12", "4x12" } },
+            { "lowcut", "Low cut", 20, 300, 80, 1, "Hz" },
+            { "highcut", "High cut", 2000, 20000, 9000, 10, "Hz" },
+            { "level", "Livello", -24, 12, 0, 0.1f, "dB" } } },
+        { "ir", "IR", "Ampli e casse", "La cassa e il microfono. Va dopo l'ampli, se la cattura non ha già la cassa.", 4, true, "ir_on",
           { { "lowcut", "Low cut", 20, 300, 80, 1, "Hz", "ir_lowcut" }, { "highcut", "High cut", 2000, 20000, 8000, 10, "Hz", "ir_highcut" },
             { "mix", "Mix", 0, 100, 100, 1, "%", "ir_mix" } } },
-        { "eq", "EQ", "eq", "Alza o abbassa singole zone del suono.", kMaxSlots, false, "eq_on",
+        { "eq", "EQ", "Equalizzatore", "Alza o abbassa singole zone del suono.", kMaxSlots, false, "eq_on",
           { { "b100", "100 Hz", -12, 12, 0, 0.1f, "dB", "eq_b100" }, { "b400", "400 Hz", -12, 12, 0, 0.1f, "dB", "eq_b400" },
             { "b800", "800 Hz", -12, 12, 0, 0.1f, "dB", "eq_b800" }, { "b1600", "1,6 kHz", -12, 12, 0, 0.1f, "dB", "eq_b1600" },
             { "b3200", "3,2 kHz", -12, 12, 0, 0.1f, "dB", "eq_b3200" }, { "level", "Livello", -12, 12, 0, 0.1f, "dB", "eq_level" } } },
-        { "dly", "Delay", "ambiente", "Ripete quello che suoni. Di solito va dopo ampli e cassa.", kMaxSlots, false, "dly_on",
+        { "chorus", "Chorus", "Modulazione", "Raddoppia la chitarra e la allarga in stereo, come se suonaste in due.", kMaxSlots, false, nullptr,
+          { { "rate", "Velocità", 0.1f, 10, 1.2f, 0.1f, "Hz" },
+            { "depth", "Profondità", 0, 100, 50, 1, "%" },
+            { "mix", "Mix", 0, 100, 50, 1, "%" } } },
+        { "phaser", "Phaser", "Modulazione", "Un movimento lento e vellutato che attraversa il suono.", kMaxSlots, false, nullptr,
+          { { "rate", "Velocità", 0.1f, 10, 0.8f, 0.1f, "Hz" },
+            { "depth", "Profondità", 0, 100, 50, 1, "%" },
+            { "feedback", "Feedback", 0, 100, 30, 1, "%" } } },
+        { "flanger", "Flanger", "Modulazione", "Un movimento metallico, come un aereo che passa.", kMaxSlots, false, nullptr,
+          { { "rate", "Velocità", 0.1f, 10, 0.5f, 0.1f, "Hz" },
+            { "depth", "Profondità", 0, 100, 50, 1, "%" },
+            { "feedback", "Feedback", 0, 100, 40, 1, "%" },
+            { "mix", "Mix", 0, 100, 50, 1, "%" } } },
+        { "trem", "Tremolo", "Modulazione", "Il volume va su e giù a ritmo.", kMaxSlots, false, nullptr,
+          { { "rate", "Velocità", 0.5f, 15, 5, 0.1f, "Hz" },
+            { "depth", "Profondità", 0, 100, 60, 1, "%" } } },
+        { "dly", "Delay", "Ambiente", "Ripete quello che suoni. Di solito va dopo ampli e cassa.", kMaxSlots, false, "dly_on",
           { { "time", "Tempo", 20, 2000, 380, 1, "ms", "dly_time" }, { "feedback", "Feedback", 0, 95, 30, 1, "%", "dly_feedback" },
             { "mix", "Mix", 0, 100, 25, 1, "%", "dly_mix" } } },
-        { "rvb", "Riverbero", "ambiente", "Mette il suono in una stanza. Di solito è l'ultimo pedale.", kMaxSlots, false, "rvb_on",
+        { "rvb", "Riverbero", "Ambiente", "Mette il suono in una stanza. Di solito è l'ultimo pedale.", kMaxSlots, false, "rvb_on",
           { { "decay", "Durata", 0.1f, 10, 2, 0.1f, "s", "rvb_decay" }, { "mix", "Mix", 0, 100, 25, 1, "%", "rvb_mix" } } },
+        { "vol", "Volume", "Volume", "Alza o abbassa il volume in quel punto della catena.", kMaxSlots, false, nullptr,
+          { { "level", "Livello", -40, 12, 0, 0.1f, "dB" } } },
     };
     return types;
 }
@@ -65,7 +137,9 @@ int newUid()
 
 float clampControl(const ControlSpec& c, double v)
 {
-    return std::isfinite(v) ? (float) std::clamp(v, (double) c.min, (double) c.max) : c.def;
+    if (!std::isfinite(v)) return c.def;
+    v = std::clamp(v, (double) c.min, (double) c.max);
+    return (float) (c.options.empty() ? v : std::round(v));
 }
 
 void relinkRow(Chain& c)
@@ -172,7 +246,7 @@ std::set<int> monoSummed(const Chain& c)
     {
         const bool in = std::any_of(c.links.begin(), c.links.end(), [&](const Link& l) { return l.to == b.slot && stereo.count(l.from); });
         if (b.type == "nam" && in) summed.insert(b.slot);
-        else if (in || b.type == "rvb") stereo.insert(b.slot);
+        else if (in || b.type == "rvb" || b.type == "chorus") stereo.insert(b.slot);
     }
     return summed;
 }

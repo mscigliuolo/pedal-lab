@@ -14,18 +14,19 @@ struct ControlSpec
     const char* label;
     float min, max, def, step;
     const char* unit;
-    const char* legacyId; // ID del parametro nei preset v1
+    const char* legacyId = nullptr;       // ID del parametro nei preset v1
+    std::vector<const char*> options {};  // se c'è, il valore è la posizione in questo elenco
 };
 
 struct BlockTypeSpec
 {
     const char* key;
     const char* name;
-    const char* family; // decide la grafica: dinamica, ampli, cassa, eq, ambiente
+    const char* family; // gruppo nell'elenco dei pedali
     const char* hint;   // a cosa serve, in una frase
     int maxCount;
     bool usesFile;
-    const char* legacyOn;
+    const char* legacyOn; // nullptr = pedale che nella 0.1 non c'era
     std::vector<ControlSpec> controls;
 };
 

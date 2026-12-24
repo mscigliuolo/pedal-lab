@@ -152,7 +152,7 @@ function renderNotices() {
     if (b.missing) add(`${label(b.id)}: non trovo il file ${b.fileName}. Il pedale lascia passare il segnale.`, true);
     else if (b.message) add(`${label(b.id)}: ${b.message}`, true);
     if (b.loaded && b.warning) add(`${label(b.id)}: ${b.warning}`);
-    if (b.summed) add(`${label(b.id)} viene dopo un riverbero: le catture sono mono, quindi qui il suono perde la larghezza stereo.`);
+    if (b.summed) add(`${label(b.id)} viene dopo un riverbero o un chorus: le catture sono mono, quindi qui il suono perde la larghezza stereo.`);
   }
   $("#notices").replaceChildren(...out);
 }
@@ -385,7 +385,7 @@ function blockPanel(b) {
     h("button", { "data-k": "dup", disabled: full, onclick: async () => { const r = await call("duplicateBlock", b.id); if (r.ok) selected = { block: r.id }; refresh(); } }, "Duplica"),
     h("button.danger", { "data-k": "del", onclick: () => change("removeBlock", b.id) }, "Elimina"));
 
-  const controls = t.controls.map((c) => (b.type === "eq" ? slider : knob)(c, b.values[c.id], (v) => setValue(b, c.id, v), `${b.id}.${c.id}`, COLORS[b.type]));
+  const controls = t.controls.map((c) => (c.options.length ? choice : b.type === "eq" ? slider : knob)(c, b.values[c.id], (v) => setValue(b, c.id, v), `${b.id}.${c.id}`, COLORS[b.type]));
   const eq = h("div.knobs" + (b.type === "eq" ? ".eq" : ""), {}, controls);
   return [
     title,
@@ -494,6 +494,14 @@ function slider(c, value, onSet, key, color) {
   return ctl.el;
 }
 
+// Scelta del modello.
+function choice(c, value, onSet, key) {
+  const box = h("select", { "data-k": key, "data-live": key, "aria-label": c.label, onchange: () => onSet(Number(box.value)) }, c.options.map((o, i) => h("option", { value: i }, o)));
+  box.update = (x) => { box.value = Math.round(x); };
+  box.update(value);
+  return h("div.ctl.choice", {}, h("span.lb", {}, c.label), box);
+}
+
 // ---- Finestre ----
 function openDialog(cls, build) {
   return new Promise((resolve) => {
@@ -517,13 +525,20 @@ const askName = (title, value) => openDialog(".small", (close) => {
   return [h("h2", {}, title), input, h("div.actions", {}, h("button", { onclick: () => close() }, "Lascia stare"), h("button.main", { onclick: go }, "Conferma"))];
 });
 
+// I pedali per gruppo, nell'ordine in cui di solito si mettono nella catena.
+function families() {
+  const groups = new Map();
+  for (const t of catalog.types) groups.set(t.family, [...(groups.get(t.family) ?? []), t]);
+  return [...groups];
+}
+
 async function addPedal(row, col) {
-  const type = await openDialog("", (close) => [h("h2", {}, "Aggiungi un pedale"), h("div.types", {}, catalog.types.map((t) => {
+  const type = await openDialog("", (close) => [h("h2", {}, "Aggiungi un pedale"), families().map(([family, types]) => [h("h3", {}, family), h("div.types", {}, types.map((t) => {
     const values = Object.fromEntries(t.controls.map((c) => [c.id, c.def]));
     const full = state.blocks.filter((b) => b.type === t.key).length >= t.max;
     return h("div.type", {}, h("button", { disabled: full, art: drawPedal(t.key, values, true), onclick: () => close(t.key) }, h("b", {}, t.name),
       h("span", {}, full ? `Ne puoi usare al massimo ${t.max}.` : t.hint)), infoButton(t.name, () => pedalHelp(t)));
-  })), h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
+  }))]), h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
   if (!type) return;
   const r = await call("addBlock", type, row, col);
   if (r.ok) selected = { block: r.id };
@@ -555,7 +570,7 @@ async function guide() {
     MANUAL.map((s) => h("details", {}, h("summary", {}, s.title),
       s.steps ? h("ol", {}, s.steps.map((x) => h("li", {}, x))) : h("dl", {}, s.pairs.map(([q, a]) => [h("dt", {}, q), h("dd", {}, a)])))),
     h("h3", {}, "I pedali, uno per uno"),
-    h("div.chips", {}, catalog.types.map((t) => h("button", { onclick: () => pedalHelp(t) }, t.name))),
+    families().map(([family, types]) => h("div.chips", {}, h("span", {}, family), types.map((t) => h("button", { onclick: () => pedalHelp(t) }, t.name)))),
     h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
   if (what === "tour") tour();
 }

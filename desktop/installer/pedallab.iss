@@ -4,7 +4,7 @@
 ; Il nome del file resta fisso: il link di download delle Release non cambia mai.
 
 #define AppName "Pedal Lab"
-#define AppVersion "0.2.0"
+#define AppVersion "0.3.0"
 #define Build "..\build"
 #define Artefacts Build + "\PedalLab_artefacts\Release"
 

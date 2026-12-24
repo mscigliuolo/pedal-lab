@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <array>
 #include "TestDir.h"
 #include "preset/Preset.h"
 
@@ -37,25 +38,45 @@ TEST_CASE("preset: round trip")
 TEST_CASE("preset: imports pedal lab web preset")
 {
     const auto r = importPedalLabWeb(webPreset(), emptyLibrary());
-    const auto& prm = r.preset.params;
-    REQUIRE(prm.at("gate_on") == 1.0f);
-    REQUIRE(prm.at("nam_on") == 1.0f);
-    REQUIRE(prm.at("eq_on") == 1.0f);
-    REQUIRE(prm.at("rvb_on") == 1.0f);
-    REQUIRE(prm.at("dly_time") == 380.0f);
-    REQUIRE(prm.at("nam_out") == -3.0f);
-    REQUIRE(prm.at("eq_b100") == -6.0f);
-    REQUIRE(prm.at("ir_on") == 0.0f);
-    REQUIRE(r.unsupportedBlocks.contains(juce::String::fromUTF8("Comp · Studio Comp")));
-    REQUIRE(r.unsupportedBlocks.contains(juce::String::fromUTF8("Mod · Chorus")));
+    juce::StringArray types;
+    for (const auto& b : r.chain.blocks) types.add(b.type);
+    REQUIRE(types.joinIntoString(" ") == "gate comp nam eq chorus dly rvb");
+    REQUIRE(r.chain.blocks[1].values[1] == 4.0f);
+    REQUIRE(r.chain.blocks[2].values[1] == -3.0f);
+    REQUIRE(r.chain.blocks[3].values[0] == -6.0f);
+    REQUIRE(r.chain.blocks[4].values[0] == 1.2f);
+    REQUIRE(r.chain.blocks[5].values[0] == 380.0f);
+    REQUIRE(r.unsupportedBlocks.isEmpty());
+    REQUIRE(isSinglePath(r.chain));
+    REQUIRE(r.missingFiles == juce::StringArray { "amp.nam" });
+    REQUIRE(r.chain.blocks[2].file.isEmpty());
 }
 
-TEST_CASE("preset: missing capture files are reported")
+TEST_CASE("preset: every web model finds its pedal")
 {
-    const auto r = importPedalLabWeb(webPreset(), emptyLibrary());
-    REQUIRE(r.missingFiles == juce::StringArray { "amp.nam" });
-    REQUIRE(r.preset.namPath.isEmpty());
-    REQUIRE(r.preset.params.at("dly_time") == 380.0f); // i parametri sono comunque applicati
+    // Gli stessi blocchi e modelli del catalogo di index-v2.html.
+    const std::vector<std::array<const char*, 3>> models {
+        { "NR", "Noise Gate", "gate" }, { "WAH", "Wah", "wah" }, { "PITCH", "Harmonizer", "harm" }, { "PITCH", "Octaver", "oct" }, { "PITCH", "Whammy", "whammy" },
+        { "COMP", "Studio Comp", "comp" }, { "COMP", "Sustainer", "sust" }, { "DRV", "Overdrive", "od" }, { "DRV", "Distortion", "dist" }, { "DRV", "Fuzz", "fuzz" },
+        { "DRV", "Clean Boost", "boost" }, { "AMP", "Clean", "amp" }, { "AMP", "Crunch", "amp" }, { "AMP", "Lead", "amp" }, { "AMP", "High Gain", "amp" },
+        { "NAM", "NAM Capture", "nam" }, { "CAB", "1x12 Open", "cab" }, { "CAB", "2x12", "cab" }, { "CAB", "4x12 Closed", "cab" }, { "IR", "IR Loader", "ir" },
+        { "EQ", "EQ 5 bande", "eq" }, { "MOD", "Chorus", "chorus" }, { "MOD", "Phaser", "phaser" }, { "MOD", "Flanger", "flanger" }, { "MOD", "Tremolo", "trem" },
+        { "DLY", "Tape", "dly" }, { "RVB", "Spring", "rvb" }, { "VOL", "Volume", "vol" } };
+    for (const auto& [type, model, key] : models)
+    {
+        INFO(type << " " << model);
+        const auto r = importPedalLabWeb(juce::JSON::parse(juce::String(R"({"format":"pedal-lab-preset","preset":{"name":"x","chain":[{"type":"T","model":"M","enabled":false,"params":{"gain":77,"level":"rotto"}}]}})")
+                                                               .replace("\"T\"", juce::String(type).quoted()).replace("\"M\"", juce::String(model).quoted())), emptyLibrary());
+        REQUIRE(r.ok);
+        REQUIRE(r.chain.blocks.size() == 1);
+        REQUIRE(r.chain.blocks[0].type == key);
+        REQUIRE_FALSE(r.chain.blocks[0].on);
+        if (juce::String(model) == "High Gain") { REQUIRE(r.chain.blocks[0].values[0] == 3.0f); REQUIRE(r.chain.blocks[0].values[1] == 77.0f); }
+        if (juce::String(model) == "Wah") REQUIRE(r.chain.blocks[0].values[2] == 0.0f);
+    }
+    const auto odd = importPedalLabWeb(juce::JSON::parse(R"({"format":"pedal-lab-preset","preset":{"chain":[{"type":"MOD","model":"Rotary","enabled":true}]}})"), emptyLibrary());
+    REQUIRE(odd.ok);
+    REQUIRE(odd.unsupportedBlocks == juce::StringArray { juce::String::fromUTF8("MOD · Rotary") });
 }
 
 TEST_CASE("preset: capture found in library")
@@ -65,7 +86,7 @@ TEST_CASE("preset: capture found in library")
     lib.getChildFile("catture/nam/amp.nam").replaceWithText("{}");
     const auto r = importPedalLabWeb(webPreset(), lib);
     REQUIRE(r.missingFiles.isEmpty());
-    REQUIRE(r.preset.namPath == lib.getChildFile("catture/nam/amp.nam").getFullPathName());
+    REQUIRE(r.chain.blocks[2].file == lib.getChildFile("catture/nam/amp.nam").getFullPathName());
 }
 
 TEST_CASE("preset: unknown format is rejected")

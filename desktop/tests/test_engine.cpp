@@ -151,7 +151,7 @@ TEST_CASE("engine: empty and switched off chains are transparent")
     Chain c;
     Rig empty(c);
     REQUIRE(maxDiff(empty.run(in).L, in) == 0.0f);
-    for (const auto& t : blockTypes()) add(c, t.key, 0, 99);
+    for (const char* type : { "gate", "nam", "ir", "eq", "dly", "rvb", "comp", "wah", "harm", "chorus", "trem", "vol" }) add(c, type, 0, 99);
     for (auto& b : c.blocks) b.on = false;
     Rig off(c);
     const auto o = off.run(in);
@@ -356,7 +356,7 @@ TEST_CASE("engine: random grids stay finite at any block size and rate")
     for (int t = 0; t < 60; ++t)
     {
         auto c = grid();
-        for (int i = 0; i < 14; ++i) chainedit::add(c, blockTypes()[rng() % 6].key, (int) (rng() % kRows), (int) (rng() % kCols));
+        for (int i = 0; i < 14; ++i) chainedit::add(c, blockTypes()[rng() % blockTypes().size()].key, (int) (rng() % kRows), (int) (rng() % kCols));
         c.links.clear();
         for (int i = 0; i < 40; ++i)
         {
@@ -426,7 +426,7 @@ TEST_CASE("engine: audio and edits on two threads at once")
     {
         switch (rng() % 6)
         {
-            case 0: chainedit::add(c, blockTypes()[rng() % 6].key, 0, (int) (rng() % 6)); break;
+            case 0: chainedit::add(c, blockTypes()[rng() % blockTypes().size()].key, 0, (int) (rng() % 6)); break;
             case 1: if (c.blocks.size() > 2) chainedit::remove(c, c.blocks[rng() % c.blocks.size()].slot); break;
             case 2: chainedit::move(c, c.blocks[0].slot, 0, (int) (rng() % c.blocks.size())); break;
             case 3: for (auto& b : c.blocks) b.uid = newUid(); break; // altro preset
@@ -442,4 +442,22 @@ TEST_CASE("engine: audio and edits on two threads at once")
     audio.join();
     REQUIRE(finite.load());
     REQUIRE(blocks.load() > 300);
+}
+
+TEST_CASE("engine: a pedal with latency stays aligned when it is off")
+{
+    // Distorsore spento su un percorso, niente sull'altro: la somma deve essere il suono intero, solo in ritardo.
+    auto c = grid();
+    const int d = add(c, "dist", 0, 0), v = add(c, "vol", 1, 0);
+    c.links = { { kIn, d, 0 }, { kIn, v, 0 }, { d, kOut, -6.0206f }, { v, kOut, -6.0206f } };
+    c.find(d)->on = false;
+    Rig r(c);
+    const int late = r.e.latencySamples();
+    REQUIRE(late > 0);
+    REQUIRE(late < 48);
+    const auto in = noise(-20.0, 9600);
+    const auto out = r.run(in).L;
+    float diff = 0;
+    for (size_t i = (size_t) late + 4800; i < in.size(); ++i) diff = std::max(diff, std::abs(out[i] - in[i - (size_t) late]));
+    REQUIRE(diff < 1e-5f);
 }

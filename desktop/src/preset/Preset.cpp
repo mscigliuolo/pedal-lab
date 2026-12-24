@@ -30,36 +30,31 @@ juce::String missingName(const juce::String& path)
     return fileNameOf(path);
 }
 
-struct WebBlock
+struct WebModel
 {
-    const char* type;
-    const char* onId;
-    std::vector<std::pair<const char*, const char*>> keys; // chiave web → ID
+    const char* type;  // blocco web
+    const char* model; // nullptr = qualsiasi modello
+    const char* key;   // pedale dell'app; i controlli hanno gli stessi id
+    int option;        // posizione nel controllo "model", se c'è
 };
 
-const std::vector<WebBlock>& webBlocks()
+const WebModel* findWebModel(const juce::String& type, const juce::String& model)
 {
-    static const std::vector<WebBlock> blocks {
-        { "NR", "gate_on", { { "thresh", "gate_thresh" }, { "release", "gate_release" } } },
-        { "NAM", "nam_on", { { "in", "nam_in" }, { "out", "nam_out" } } },
-        { "IR", "ir_on", { { "lowcut", "ir_lowcut" }, { "highcut", "ir_highcut" }, { "mix", "ir_mix" } } },
-        { "EQ", "eq_on", { { "b100", "eq_b100" }, { "b400", "eq_b400" }, { "b800", "eq_b800" },
-                           { "b1600", "eq_b1600" }, { "b3200", "eq_b3200" }, { "level", "eq_level" } } },
-        { "DLY", "dly_on", { { "time", "dly_time" }, { "feedback", "dly_feedback" }, { "mix", "dly_mix" } } },
-        { "RVB", "rvb_on", { { "decay", "rvb_decay" }, { "mix", "rvb_mix" } } },
-        { "VOL", nullptr, { { "level", "out_gain" }, { "volume", "out_gain" }, { "gain", "out_gain" } } },
+    static const std::vector<WebModel> models {
+        { "NR", nullptr, "gate", 0 }, { "WAH", nullptr, "wah", 0 },
+        { "PITCH", "Harmonizer", "harm", 0 }, { "PITCH", "Octaver", "oct", 0 }, { "PITCH", "Whammy", "whammy", 0 },
+        { "COMP", "Studio Comp", "comp", 0 }, { "COMP", "Sustainer", "sust", 0 },
+        { "DRV", "Overdrive", "od", 0 }, { "DRV", "Distortion", "dist", 0 }, { "DRV", "Fuzz", "fuzz", 0 }, { "DRV", "Clean Boost", "boost", 0 },
+        { "AMP", "Clean", "amp", 0 }, { "AMP", "Crunch", "amp", 1 }, { "AMP", "Lead", "amp", 2 }, { "AMP", "High Gain", "amp", 3 },
+        { "NAM", nullptr, "nam", 0 },
+        { "CAB", "1x12 Open", "cab", 0 }, { "CAB", "2x12", "cab", 1 }, { "CAB", "4x12 Closed", "cab", 2 },
+        { "IR", nullptr, "ir", 0 }, { "EQ", nullptr, "eq", 0 },
+        { "MOD", "Chorus", "chorus", 0 }, { "MOD", "Phaser", "phaser", 0 }, { "MOD", "Flanger", "flanger", 0 }, { "MOD", "Tremolo", "trem", 0 },
+        { "DLY", nullptr, "dly", 0 }, { "RVB", nullptr, "rvb", 0 }, { "VOL", nullptr, "vol", 0 },
     };
-    return blocks;
-}
-
-juce::String webLabel(const juce::String& type)
-{
-    static const std::map<juce::String, const char*> labels {
-        { "COMP", "Comp" }, { "DRV", "Drive" }, { "AMP", "Amp" }, { "CAB", "Cab" },
-        { "MOD", "Mod" },   { "WAH", "Wah" },   { "PITCH", "Pitch" },
-    };
-    const auto it = labels.find(type);
-    return it != labels.end() ? juce::String(it->second) : type;
+    for (const auto& m : models)
+        if (type == m.type && (m.model == nullptr || model == m.model)) return &m;
+    return nullptr;
 }
 
 ImportReport failure(const juce::String& msg)
@@ -114,54 +109,47 @@ ImportReport importPedalLabWeb(const juce::var& json, const juce::File& libraryR
 
     ImportReport r;
     const auto& preset = json["preset"];
-    r.preset.name = preset["name"].toString();
+    r.name = preset["name"].toString();
 
-    // Si parte dai default della specifica con tutti i blocchi spenti: si accendono quelli presenti.
-    for (const auto& s : paramSpecs())
-        r.preset.params[s.id] = s.isBool ? 0.0f : s.def;
-
-    std::set<juce::String> done;
-    juce::StringArray wantedCaptures; // captureId dei blocchi NAM/IR usati
-    std::map<juce::String, juce::String> captureKind;
+    std::map<juce::String, juce::String> files; // id della cattura → nome del file
+    if (const auto* captures = json["captures"].getArray())
+        for (const auto& c : *captures) files[c["id"].toString()] = c["fileName"].toString();
 
     if (const auto* chain = preset["chain"].getArray())
-        for (const auto& b : *chain)
+        for (const auto& j : *chain)
         {
-            if (!(bool) b["enabled"]) continue;
-            const auto type = b["type"].toString();
-            const auto it = std::find_if(webBlocks().begin(), webBlocks().end(),
-                                         [&](const WebBlock& w) { return type == w.type; });
-            if (it == webBlocks().end())
+            const auto type = j["type"].toString(), model = j["model"].toString();
+            const auto* web = findWebModel(type, model);
+            if (web == nullptr)
             {
-                r.unsupportedBlocks.add(webLabel(type) + tr(" · ") + b["model"].toString());
+                r.unsupportedBlocks.add(type + tr(" · ") + model);
                 continue;
             }
-            if (!done.insert(type).second) continue; // solo il primo blocco attivo di ogni tipo
-            if (it->onId != nullptr) r.preset.params[it->onId] = 1.0f;
-            const auto& prm = b["params"];
-            for (const auto& [webKey, id] : it->keys)
-                if (prm.hasProperty(webKey)) setParam(r.preset, id, prm[webKey]);
-            if ((type == "NAM" || type == "IR") && !b["captureId"].isVoid() && !b["captureId"].toString().isEmpty())
-                captureKind[b["captureId"].toString()] = type;
+            Block b;
+            b.slot = b.col = (int) r.chain.blocks.size();
+            b.type = web->key;
+            b.on = (bool) j["enabled"];
+            const auto& controls = b.spec().controls;
+            for (size_t i = 0; i < controls.size(); ++i)
+            {
+                const juce::String id = controls[i].id;
+                const auto& v = j["params"][controls[i].id];
+                const bool isNumber = v.isInt() || v.isInt64() || v.isDouble();
+                if (id == "model") b.values[i] = (float) web->option;
+                else if (isNumber) b.values[i] = clampControl(controls[i], (double) v);
+                else b.values[i] = b.type == "wah" && id == "auto" ? 0.0f : controls[i].def; // il wah web è solo manuale
+            }
+            if (b.spec().usesFile && j["captureId"].toString().isNotEmpty())
+            {
+                const auto id = j["captureId"].toString();
+                const auto name = files.count(id) ? files[id] : juce::String();
+                const auto f = libraryRoot.getChildFile("catture").getChildFile(b.type).getChildFile(name);
+                if (name.isNotEmpty() && f.existsAsFile()) b.file = f.getFullPathName();
+                else r.missingFiles.addIfNotAlreadyThere(name.isNotEmpty() ? name : id);
+            }
+            r.chain.blocks.push_back(b);
         }
-
-    if (const auto* captures = json["captures"].getArray())
-        for (const auto& c : *captures)
-        {
-            const auto kind = captureKind.find(c["id"].toString());
-            if (kind == captureKind.end()) continue;
-            const auto fileName = c["fileName"].toString();
-            const bool isNam = kind->second == "NAM";
-            const auto f = libraryRoot.getChildFile("catture").getChildFile(isNam ? "nam" : "ir").getChildFile(fileName);
-            if (fileName.isNotEmpty() && f.existsAsFile())
-                (isNam ? r.preset.namPath : r.preset.irPath) = f.getFullPathName();
-            else
-                r.missingFiles.add(fileName);
-            captureKind.erase(kind);
-        }
-    for (const auto& [id, kind] : captureKind) // captureId senza voce in "captures"
-        r.missingFiles.add(id);
-
+    r.warnings = sanitize(r.chain);
     return r;
 }
 
@@ -206,14 +194,8 @@ ImportReport loadPresetFile(const juce::File& file, const juce::File& libraryRoo
     if (!file.existsAsFile()) return failure(tr("file non trovato: ") + file.getFileName());
     const auto json = juce::JSON::parse(file);
     const auto format = json["format"].toString();
+    if (format == kWebFormat) return importPedalLabWeb(json, libraryRoot);
     ImportReport r;
-    if (format == kWebFormat)
-    {
-        r = importPedalLabWeb(json, libraryRoot);
-        r.chain = chainFromLegacy(r.preset);
-        r.name = r.preset.name;
-        return r;
-    }
     if (format == kOwnFormat && (int) json["version"] > 2)
         return failure(tr("preset creato da una versione più recente di Pedal Lab"));
     if (format == kOwnFormat && (int) json["version"] == 2)

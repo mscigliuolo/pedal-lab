@@ -1,6 +1,7 @@
 #include "ChainEngine.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include "dsp/Text.h"
 
 static float dbToLin(float db) { return std::pow(10.0f, db / 20.0f); }
@@ -169,6 +170,8 @@ std::unique_ptr<ChainEngine::Graph> ChainEngine::build(const Chain& c)
         n.inst = instances[b->slot];
         int at = 0;
         n.in = inputsOf(b->slot, at);
+        n.dl.assign((size_t) n.inst->proc->latencySamples(), 0.0f);
+        n.dr = n.dl;
         index[b->slot] = (int) g->nodes.size();
         arrival[b->slot] = at + n.inst->proc->latencySamples();
         g->nodes.push_back(std::move(n));
@@ -192,6 +195,8 @@ void ChainEngine::sizeBuffers(Graph& g)
         n.L.assign((size_t) maxBlock, 0.0f);
         n.R.assign((size_t) maxBlock, 0.0f);
         clear(n.in);
+        std::fill(n.dl.begin(), n.dl.end(), 0.0f);
+        std::fill(n.dr.begin(), n.dr.end(), 0.0f);
     }
     clear(g.out);
 }
@@ -325,8 +330,22 @@ void ChainEngine::runNode(Node& node, int n) noexcept
     // Se i valori sono già quelli della prossima catena, il pedale resta com'è.
     const float goal = active->epoch == epoch.load() ? target : inst.wet;
 
+    // Il suono diretto, in ritardo quanto il pedale: spegnerlo non sposta il percorso rispetto agli altri.
+    if (!node.dl.empty())
+        for (int k = 0; k < n; ++k)
+        {
+            dryL[(size_t) k] = std::exchange(node.dl[node.pos], L[k]);
+            dryR[(size_t) k] = std::exchange(node.dr[node.pos], R[k]);
+            node.pos = (node.pos + 1) % node.dl.size();
+        }
+
     if (inst.wet == 0.0f && goal == 0.0f)
     {
+        if (!node.dl.empty())
+        {
+            std::copy_n(dryL.begin(), n, L);
+            std::copy_n(dryR.begin(), n, R);
+        }
         node.stereo = stereoIn;
         return;
     }
@@ -336,8 +355,11 @@ void ChainEngine::runNode(Node& node, int n) noexcept
         return;
     }
     // Accensione o spegnimento: 10 ms di passaggio graduale fra diretto ed effetto.
-    std::copy(L, L + n, dryL.begin());
-    std::copy(R, R + n, dryR.begin());
+    if (node.dl.empty())
+    {
+        std::copy(L, L + n, dryL.begin());
+        std::copy(R, R + n, dryR.begin());
+    }
     const float step = (goal > inst.wet ? 1.0f : -1.0f) * (float) (1.0 / (0.010 * sampleRate));
     const float start = inst.wet;
     if (inst.proc->hasTail()) // anche l'ingresso sfuma, altrimenti il taglio si risentirebbe nell'eco

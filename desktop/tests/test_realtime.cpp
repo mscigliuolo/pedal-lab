@@ -38,8 +38,26 @@ namespace
 Chain allTypes()
 {
     Chain c;
-    for (const auto& t : blockTypes()) REQUIRE(chainedit::add(c, t.key, 0, 99).isEmpty());
-    c.blocks[1].file = juce::File(PEDALLAB_NAM_MODELS).getChildFile("wavenet.nam").getFullPathName();
+    c.grid = true; // in Fila non ci starebbero tutti
+    c.links.clear();
+    int n = 0, last = kIn;
+    for (const auto& t : blockTypes())
+    {
+        int slot = -1;
+        REQUIRE(chainedit::add(c, t.key, n / kCols, n % kCols, &slot).isEmpty());
+        ++n;
+    }
+    // Ogni riga è una catena completa dall'ingresso all'uscita.
+    c.links.clear();
+    for (int row = 0; row < kRows; ++row)
+    {
+        last = kIn;
+        for (const auto& b : c.blocks)
+            if (b.row == row) { c.links.push_back({ last, b.slot, 0.0f }); last = b.slot; }
+        if (last != kIn) c.links.push_back({ last, kOut, 0.0f });
+    }
+    REQUIRE(connectedSlots(c).size() == blockTypes().size());
+    std::find_if(c.blocks.begin(), c.blocks.end(), [](const Block& b) { return b.type == "nam"; })->file = juce::File(PEDALLAB_NAM_MODELS).getChildFile("wavenet.nam").getFullPathName();
     return c;
 }
 } // namespace
@@ -83,7 +101,13 @@ TEST_CASE("realtime: swapping the chain neither allocates nor frees on the audio
     {
         // Toglie, rimette e sposta pedali: ogni volta un grafo nuovo e istanze che escono.
         if (i % 2 == 0) REQUIRE(chainedit::remove(c, c.blocks.back().slot).isEmpty());
-        else REQUIRE(chainedit::add(c, "dly", 0, 0).isEmpty());
+        else
+        {
+            int slot = -1;
+            REQUIRE(chainedit::add(c, "dly", 3, 0, &slot).isEmpty());
+            c.links.push_back({ kIn, slot, 0.0f });
+            c.links.push_back({ slot, kOut, 0.0f });
+        }
         engine.beginEdit();
         engine.setSlotValues(c);
         engine.setChain(c);

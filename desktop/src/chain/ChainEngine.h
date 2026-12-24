@@ -68,6 +68,8 @@ private:
         std::shared_ptr<Instance> inst;
         std::vector<Input> in;
         std::vector<float> L, R;
+        std::vector<float> dl, dr; // ritardo del suono diretto, lungo quanto quello del pedale
+        size_t pos = 0;
         bool stereo = false;
     };
     struct Graph

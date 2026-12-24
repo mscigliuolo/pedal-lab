@@ -210,9 +210,13 @@ juce::var Bridge::getCatalog() const
     {
         juce::Array<juce::var> controls;
         for (const auto& c : t.controls)
+        {
+            juce::StringArray options;
+            for (const auto* o : c.options) options.add(tr(o));
             controls.add(obj({ { "id", c.id }, { "label", tr(c.label) }, { "min", number(c.min) }, { "max", number(c.max) },
-                               { "def", number(c.def) }, { "step", number(c.step) }, { "unit", c.unit } }));
-        types.add(obj({ { "key", t.key }, { "name", t.name }, { "family", t.family }, { "hint", tr(t.hint) },
+                               { "def", number(c.def) }, { "step", number(c.step) }, { "unit", c.unit }, { "options", strings(options) } }));
+        }
+        types.add(obj({ { "key", t.key }, { "name", tr(t.name) }, { "family", t.family }, { "hint", tr(t.hint) },
                         { "max", t.maxCount }, { "file", t.usesFile }, { "controls", controls } }));
     }
     return obj({ { "types", types }, { "rows", kRows }, { "cols", kCols }, { "maxBlocks", kMaxSlots } });

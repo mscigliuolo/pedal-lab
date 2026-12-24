@@ -77,3 +77,11 @@ Catena: Ruling: le catene pronte sono pareggiate in volume (±1,5 dB con rumore 
 Catena: Ruling: test in parallelo (ctest -j 8), ognuno con la sua cartella temporanea.
 Catena: verificata nell'app vera con mouse e tastiera simulati (360, 800, 1000, 1600 px). Da provare a mano: tocco, chitarra con NAM/IR veri, VST3 in un host.
 Catena: Ruling: aiuto nell'app (richiesta dell'utente): tasto "i" su ogni pedale, ingresso, uscita e linee, più Guida con giro guidato e istruzioni. I testi stanno in desktop/ui/help.js; un test verifica che ogni pedale e ogni controllo del catalogo abbia la sua spiegazione. L'area "Impara" con le ricette resta un lavoro a parte.
+
+## Pedali mancanti 0.3.0 (2026-12-24)
+Pedali: Ruling: un tipo per ogni effetto (17 nuovi); il selettore di modello c'è solo in Ampli e Cassa, dove le manopole sono le stesse. Spec: docs/superpowers/specs/2026-12-24-pedali-mancanti-design.md.
+Pedali: Ruling: niente nomi che risultano marchi: Whammy → "Pitch Bend", Harmonizer → "Armonizzatore" (le chiavi interne restano whammy e harm).
+Pedali: Ruling: distorsioni a 8 volte la frequenza, ampli a 4; il ritardo è compensato anche a pedale spento (ChainEngine ritarda il suono diretto).
+Pedali: Ruling: il compressore recupera da solo circa metà del volume tolto; i volumi di partenza sono pareggiati entro 4 dB con rumore a −18 dB.
+Pedali: Ruling: l'import web crea direttamente la catena (ordine, doppioni, pedali spenti). Prima un preset web diventava sempre la catena fissa di sei pedali.
+Pedali: minor (deferred): varianti di delay e riverbero, pre-delay, tono del riverbero e livello dell'IR dei preset web sono ignorati senza avviso.

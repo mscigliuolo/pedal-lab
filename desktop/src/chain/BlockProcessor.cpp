@@ -1,5 +1,6 @@
 #include "BlockProcessor.h"
 #include <algorithm>
+#include "FxBlock.h"
 #include "dsp/DelayBlock.h"
 #include "dsp/Eq5Band.h"
 #include "dsp/IrBlock.h"
@@ -139,5 +140,7 @@ std::shared_ptr<BlockProcessor> makeBlockProcessor(const juce::String& type)
     if (type == "eq") return std::make_shared<Eq>();
     if (type == "dly") return std::make_shared<Delay>();
     if (type == "rvb") return std::make_shared<Reverb>();
+    for (auto* make : { makeDynamicsFx, makeDriveFx, makeModFx, makePitchFx })
+        if (auto fx = make(type)) return fx;
     return nullptr;
 }

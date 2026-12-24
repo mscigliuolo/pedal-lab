@@ -24,7 +24,7 @@ struct ImportReport
 {
     bool ok = true;
     juce::String error;
-    Preset preset;                       // solo per v1 e Pedal Lab web
+    Preset preset;                       // solo per v1
     Chain chain;                         // sempre pronta all'uso se ok
     juce::String name;
     juce::StringArray warnings;          // parti scartate perché non valide
@@ -32,7 +32,7 @@ struct ImportReport
     juce::StringArray missingFiles;      // nomi dei file di cattura non trovati
 };
 
-// Preset esportato da Pedal Lab web: le catture si cercano per nome in libraryRoot/catture/{nam,ir}.
+// Preset esportato da Pedal Lab web: stesso ordine, doppioni e pedali spenti compresi. Le catture si cercano per nome in libraryRoot/catture/{nam,ir}.
 ImportReport importPedalLabWeb(const juce::var& json, const juce::File& libraryRoot);
 // Riconosce il formato dal campo "format".
 ImportReport loadPresetFile(const juce::File&, const juce::File& libraryRoot);

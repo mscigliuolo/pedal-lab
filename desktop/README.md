@@ -1,11 +1,21 @@
-# Pedal Lab Desktop (beta 0.2.0)
+# Pedal Lab Desktop (beta 0.3.0)
 
 App Windows (più plugin VST3) che elabora la chitarra in tempo reale:
 
-La catena è libera: aggiungi, togli e sposti i pedali come vuoi (gate, NAM, IR, EQ, delay, riverbero), in due viste:
+La catena è libera: aggiungi, togli e sposti i pedali come vuoi, in due viste:
 
 - **Fila**: un pedale dopo l'altro. È il modo più semplice per imparare.
 - **Griglia**: 4 righe per 12 colonne, con percorsi paralleli che si dividono e si riuniscono (due ampli, due casse, effetti accanto al suono asciutto).
+
+I pedali sono 23:
+
+- **Dinamica**: gate, compressore, sustainer
+- **Filtri e pitch**: wah (anche automatico), armonizzatore, octaver, pitch bend
+- **Distorsione**: booster, overdrive, distorsore, fuzz
+- **Ampli e casse**: ampli (4 modelli), NAM, cassa (3 modelli), IR
+- **Altro**: EQ, chorus, phaser, flanger, tremolo, delay, riverbero, volume
+
+Con Ampli e Cassa si suona subito, senza file. Per il suono di un ampli vero carica una cattura NAM e una IR.
 
 Ci sono 8 catene pronte e 32 spazi per salvare le tue. L'app apre anche i preset della versione 0.1 e quelli esportati da Pedal Lab web.
 
@@ -33,7 +43,7 @@ Non sai a cosa serve un pedale? Premi il tasto **i** accanto al suo nome. In **G
 
 Manopole: trascina su o giù, con Maiusc per andare piano; doppio clic per il valore di partenza; oppure scrivi il numero. Tasti: Canc elimina il pedale, Alt + frecce lo sposta, Ctrl+Z annulla, Ctrl+S salva.
 
-Limiti di una catena: 24 pedali (12 in Fila), di cui al massimo 2 NAM e 4 IR. Se la CPU supera il 70% l'app avvisa.
+Limiti di una catena: 24 pedali (12 in Fila), di cui al massimo 2 NAM, 4 IR, 4 ampli e 4 pedali di pitch per tipo. Se la CPU supera il 70% l'app avvisa.
 
 I 32 spazi sono file in `Documenti\Pedal Lab\preset` (`01.json` … `32.json`): copiali per farne una copia di sicurezza.
 
@@ -90,8 +100,9 @@ pedallab-render chitarra-di.wav mio-preset.json risultato.wav --library "$env:US
 ## Limiti dell'MVP
 
 - Solo Windows x64.
-- I modelli NAM sono mono: dopo un riverbero sommano il segnale a mono (l'app lo segnala).
-- Dai preset di Pedal Lab web vengono importati gate, NAM, IR, EQ, delay, riverbero e volume. Compressore, drive, ampli, cassa, modulazione, wah e pitch non sono supportati: l'app li elenca e li ignora.
+- I modelli NAM sono mono: dopo un riverbero o un chorus sommano il segnale a mono (l'app lo segnala).
+- Dai preset di Pedal Lab web si importa tutta la catena. Non hanno effetto le varianti di delay e riverbero (nastro, molla…), il pre-delay e il tono del riverbero e il livello dell'IR.
+- I pedali di pitch lavorano meglio su note singole: con gli accordi il suono può tremolare.
 - Nessun ricampionamento del modello NAM: la scheda va impostata alla frequenza del modello.
 - ASIO non ancora provato con una scheda audio esterna.
 
