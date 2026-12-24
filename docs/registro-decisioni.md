@@ -104,3 +104,4 @@ Aggiornamenti: Ruling: tasto Altro → Aggiornamenti (richiesta dell'utente), so
 Aggiornamenti: Ruling: l'indirizzo del download si costruisce dal tag, mai da un link letto nella risposta; il file si apre solo se dimensione e SHA-256 coincidono con quelli della Release.
 Aggiornamenti: Ruling: ogni Release usa il tag `vX.Y.Z`, contiene `PedalLab-Setup.exe` e non è segnata come pre-release, altrimenti l'app e il link "latest" non la trovano.
 Aggiornamenti: provato nell'app vera con un finto GitHub locale (versione uguale, nuova, file alterato, annullamento, errori 403 e 404, avvio dell'installer).
+Pubblicazione: 0.6.0 pubblica dal 24/12/2026 (repository pubblico, Release v0.6.0, scheda nel Portfolio di BIM News). Tasto Aggiornamenti provato con la Release vera: scarica il file giusto. Installazione reale ancora da provare.
