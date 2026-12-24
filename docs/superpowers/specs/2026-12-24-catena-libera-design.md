@@ -1,6 +1,6 @@
 # Catena libera: Fila e Griglia — Progetto
 
-Data: 2026-12-24 · Stato: da approvare
+Data: 2026-12-24 · Stato: approvato in chat ("Approvo, procedi")
 
 "Utente" = richiesto in chat. "Scelta mia" = proposta da confermare con l'approvazione.
 
