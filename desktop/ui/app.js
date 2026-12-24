@@ -1,7 +1,7 @@
 // Interfaccia di Pedal Lab Desktop: Fila, Griglia, manopole e preset.
 // Trasporto: dentro l'app usa le funzioni native di JUCE (WebView2); fuori (Piano 5) userà un WebSocket
 // con gli stessi messaggi {id, fn, args} → {id, result} ed eventi {event, data}.
-import { COLORS, drawPedal } from "./pedals.js";
+import { COLORS, drawKnob, drawPedal, modelOf, onSwitch, setCatalog, skins, turnKnob, updatePedal, warm } from "./pedals.js";
 import { END_HELP, LINK_HELP, MANUAL, PEDAL_HELP, TOUR } from "./help.js";
 
 // ---- Trasporto ----
@@ -39,7 +39,7 @@ function h(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined || v === false || v === null) continue;
     if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k === "art") e.insertAdjacentHTML("afterbegin", v); // solo disegni di pedals.js
+    else if (k === "art") typeof v === "string" ? e.insertAdjacentHTML("afterbegin", v) : e.prepend(v); // solo disegni di pedals.js
     else if (k === "value") e.value = v;
     else e.setAttribute(k, v === true ? "" : v);
   }
@@ -62,6 +62,7 @@ function toast(kind, text) {
 let api, catalog, state;
 let selected = null;   // {block} | {link:[da,a]} | {end:"in"|"out"} | null
 let linking = null;    // da dove parte il collegamento in corso
+let shown = null;      // ultimo pedale scelto portato in vista
 let dragged = false;   // il clic che segue un trascinamento va ignorato
 const holding = new Set(); // controlli che l'utente sta muovendo
 
@@ -123,6 +124,10 @@ function render() {
   renderNotices();
   $("#stage").replaceChildren(isGrid() ? gridView() : rowView());
   $("#stage").scrollLeft = scroll;
+  const used = new Set(state.blocks.map(artKey));
+  for (const k of arts.keys()) if (!used.has(k)) arts.delete(k);
+  if (selected?.block && !same(selected.block, shown)) $(`.pedal[data-id="${selected.block}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  shown = selected?.block;
   if (isGrid()) drawWires();
   renderPanel();
   if (key) document.querySelector(`[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
@@ -163,14 +168,34 @@ function subtitle(b) {
   return b.loaded ? b.fileName : "scegli un suono";
 }
 
+// Il disegno di un pedale resta lo stesso elemento finché non cambia aspetto: spostandolo non sfarfalla.
+let arts = new Map();
+const artKey = (b) => `${b.id}.${b.type}.${modelOf(b.type, b.values)}.${isGrid()}`;
+function art(b) {
+  const key = artKey(b);
+  let e = arts.get(key);
+  if (e) updatePedal(e, b.type, b.values, b.on, isGrid());
+  else {
+    const t = document.createElement("template");
+    t.innerHTML = drawPedal(b.type, b.values, b.on, isGrid());
+    arts.set(key, e = t.content.firstChild);
+  }
+  return e;
+}
+const overSwitch = (ev, b) => { // clic sull'interruttore disegnato (nella Griglia è troppo piccolo)
+  if (isGrid() || linking || !ev.detail) return false;
+  const r = arts.get(artKey(b)).getBoundingClientRect(); // il primo clic ha già ridisegnato la fila: il pulsante può essere quello vecchio
+  return onSwitch(b.type, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+};
+
 function pedal(b) {
   const sub = subtitle(b), todo = typeOf(b).file && !b.loaded;
   const e = h(`button.pedal${b.on ? "" : ".off"}${b.connected ? "" : ".loose"}`, {
     "data-k": `b${b.id}`, "data-id": b.id, title: typeOf(b).hint,
     "aria-pressed": same(selected?.block, b.id), "aria-label": `${label(b.id)}${b.on ? "" : ", spento"}${sub ? `, ${sub}` : ""}`,
-    art: drawPedal(b.type, b.values, b.on),
-    onclick: () => { if (!dragged) pick(b.id); },
-    ondblclick: () => setOn(b, !b.on),
+    art: art(b),
+    onclick: (ev) => { if (dragged) return; if (overSwitch(ev, b)) { selected = { block: b.id }; setOn(b, !b.on); } else pick(b.id); },
+    ondblclick: (ev) => { if (!overSwitch(ev, b)) setOn(b, !b.on); },
     onpointerdown: (ev) => startDrag(ev, b),
   }, h("span.nm", {}, label(b.id)));
   if (!isGrid()) e.append(h("span.sub" + (todo ? ".todo" : ""), {}, sub || "\u00a0"));
@@ -183,7 +208,8 @@ function pedal(b) {
 
 function redrawPedal(b) {
   const svg = $(`.pedal[data-id="${b.id}"] svg`);
-  if (svg) svg.outerHTML = drawPedal(b.type, b.values, b.on);
+  if (svg && arts.get(artKey(b)) === svg) updatePedal(svg, b.type, b.values, b.on, isGrid());
+  else if (svg) svg.replaceWith(art(b)); // cambiato modello
 }
 
 function jack(end) {
@@ -236,8 +262,8 @@ function gridView() {
 }
 
 function anchor(id, right) {
-  const g = $(".grid").getBoundingClientRect(), r = $(`.grid [data-id="${id}"]`).getBoundingClientRect();
-  return { x: (right ? r.right - 1 : r.left + 1) - g.left, y: r.top + r.height / 2 - g.top - (id === "in" || id === "out" ? 0 : 6) };
+  const g = $(".grid").getBoundingClientRect(), box = $(`.grid [data-id="${id}"]`), r = ($("svg", box) ?? box).getBoundingClientRect(); // la linea arriva al disegno del pedale
+  return { x: (right ? r.right - 1 : r.left + 1) - g.left, y: r.top + r.height / 2 - g.top };
 }
 const curve = (a, b) => { const d = Math.max(10, (b.x - a.x) / 2); return `M${a.x} ${a.y} C${a.x + d} ${a.y} ${b.x - d} ${b.y} ${b.x} ${b.y}`; };
 
@@ -385,7 +411,7 @@ function blockPanel(b) {
     h("button", { "data-k": "dup", disabled: full, onclick: async () => { const r = await call("duplicateBlock", b.id); if (r.ok) selected = { block: r.id }; refresh(); } }, "Duplica"),
     h("button.danger", { "data-k": "del", onclick: () => change("removeBlock", b.id) }, "Elimina"));
 
-  const controls = t.controls.map((c) => (c.options.length ? choice : b.type === "eq" ? slider : knob)(c, b.values[c.id], (v) => setValue(b, c.id, v), `${b.id}.${c.id}`, COLORS[b.type]));
+  const controls = t.controls.map((c) => (c.options.length ? choice : b.type === "eq" ? slider : knob)(c, b.values[c.id], (v) => setValue(b, c.id, v), `${b.id}.${c.id}`, COLORS[b.type], b.type));
   const eq = h("div.knobs" + (b.type === "eq" ? ".eq" : ""), {}, controls);
   return [
     title,
@@ -448,17 +474,12 @@ function control(c, value, onSet, key, paint, dial) {
   return { set, get: () => v, el: h("div.ctl", {}, h("span.lb", {}, c.label), dial, box) };
 }
 
-function knob(c, value, onSet, key, color = "#ffb547") {
+function knob(c, value, onSet, key, color = "#ffb547", type = "") {
   const dial = h("div.knob", { role: "slider", tabindex: 0, "aria-label": c.label, "aria-valuemin": c.min, "aria-valuemax": c.max, title: "Trascina su o giù, doppio clic per il valore di partenza" });
-  const arc = (t0, t1, col) => {
-    const p = (t) => { const a = (-135 + 270 * t) * Math.PI / 180; return `${(29 + 25 * Math.sin(a)).toFixed(2)} ${(29 - 25 * Math.cos(a)).toFixed(2)}`; };
-    return `<path d="M${p(t0)} A25 25 0 ${270 * (t1 - t0) > 180 ? 1 : 0} 1 ${p(t1)}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
-  };
+  dial.innerHTML = drawKnob(type);
   const ctl = control(c, value, onSet, key, (v) => {
-    const t = (v - c.min) / (c.max - c.min), a = (-135 + 270 * t) * Math.PI / 180;
     const from = c.min < 0 && c.max > 0 ? -c.min / (c.max - c.min) : 0; // i valori ± partono dallo zero
-    dial.innerHTML = `<svg viewBox="0 0 58 58" width="58" height="58" aria-hidden="true">${arc(0, 1, "#34343b")}${Math.abs(t - from) > .002 ? arc(Math.min(t, from), Math.max(t, from), color) : ""}`
-      + `<circle cx="29" cy="29" r="18" fill="#2b2b31" stroke="#000"/><line x1="${(29 + 6 * Math.sin(a)).toFixed(2)}" y1="${(29 - 6 * Math.cos(a)).toFixed(2)}" x2="${(29 + 15 * Math.sin(a)).toFixed(2)}" y2="${(29 - 15 * Math.cos(a)).toFixed(2)}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+    turnKnob(dial.firstChild, (v - c.min) / (c.max - c.min), from, color, type);
     dial.setAttribute("aria-valuenow", v);
     dial.setAttribute("aria-valuetext", fmt(v, c.step, c.unit));
   }, dial);
@@ -536,7 +557,7 @@ async function addPedal(row, col) {
   const type = await openDialog("", (close) => [h("h2", {}, "Aggiungi un pedale"), families().map(([family, types]) => [h("h3", {}, family), h("div.types", {}, types.map((t) => {
     const values = Object.fromEntries(t.controls.map((c) => [c.id, c.def]));
     const full = state.blocks.filter((b) => b.type === t.key).length >= t.max;
-    return h("div.type", {}, h("button", { disabled: full, art: drawPedal(t.key, values, true), onclick: () => close(t.key) }, h("b", {}, t.name),
+    return h("div.type", {}, h("button", { disabled: full, art: drawPedal(t.key, values, true, true), onclick: () => close(t.key) }, h("b", {}, t.name),
       h("span", {}, full ? `Ne puoi usare al massimo ${t.max}.` : t.hint)), infoButton(t.name, () => pedalHelp(t)));
   }))]), h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
   if (!type) return;
@@ -799,8 +820,11 @@ function onEvent(event, data) {
 async function main() {
   api = await makeTransport();
   catalog = await api.invoke("getCatalog");
+  setCatalog(catalog.types);
+  skins();
   await refresh();
   api.on(onEvent);
+  warm(catalog.types.map((t) => t.key));
   $("#preset").onclick = () => presets();
   $("#btn-save").onclick = () => save();
   $("#btn-undo").onclick = () => change("undo");

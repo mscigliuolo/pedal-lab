@@ -179,7 +179,7 @@ export const LINK_HELP = {
 export const TOUR = [
   { title: "Benvenuto in Pedal Lab", text: "In un minuto vedi come funziona. Il giro non cambia niente nella tua catena e puoi chiuderlo quando vuoi." },
   { on: "#stage", title: "La catena", text: "Il suono entra da IN, attraversa i pedali da sinistra a destra ed esce da OUT. L'ordine conta: spostare un pedale cambia il suono." },
-  { on: ".pedal", title: "I pedali", text: "Clicca un pedale per regolarlo, fai doppio clic per accenderlo o spegnerlo. Per spostarlo trascinalo, oppure usa le frecce nel pannello." },
+  { on: ".pedal", title: "I pedali", text: "Clicca un pedale per regolarlo, premi il suo interruttore (o fai doppio clic) per accenderlo o spegnerlo. Per spostarlo trascinalo, oppure usa le frecce nel pannello." },
   { on: "#panel", title: "Le regolazioni", text: "Qui ci sono le manopole del pedale scelto: trascina su o giù, oppure scrivi il numero. Con doppio clic tornano al valore di partenza." },
   { on: "#panel .info", title: "Il tasto i", text: "Non sai a cosa serve un pedale? Premi i: trovi cosa fa, dove metterlo e come usare ogni manopola." },
   { on: ".row .add, .grid .cell i", title: "Aggiungere un pedale", text: "Premi un + (in Griglia, una casella libera) e scegli il pedale." },

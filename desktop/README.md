@@ -1,4 +1,4 @@
-# Pedal Lab Desktop (beta 0.4.0)
+# Pedal Lab Desktop (beta 0.5.0)
 
 App Windows (più plugin VST3) che elabora la chitarra in tempo reale:
 

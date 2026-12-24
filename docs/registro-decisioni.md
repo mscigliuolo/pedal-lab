@@ -91,3 +91,10 @@ Catene: Ruling: 15 catene per genere con Ampli e Cassa interni, senza nomi di mu
 Catene: Ruling: le nuove catene stanno in fondo all'elenco, così i numeri delle prime 8 non cambiano; l'interfaccia mostra prima i generi.
 Catene: Ruling: volumi pareggiati a circa −20 dB con rumore a −18 dB, come le altre; un pedale spento apposta va spiegato nel testo (c'è un test).
 Catene: minor (deferred): suoni regolati con le misure, da riascoltare con una chitarra vera.
+
+## Grafica realistica 0.5.0 (2026-12-24)
+Grafica: Ruling: le superfici (vernice grinzosa, martellata, a scaglie, liscia, carbonio, alluminio, lamiera, vinile, tela) sono calcolate dall'app in `ui/materials.js`; nessuna immagine esterna né marchio altrui.
+Grafica: Ruling: il corpo di ogni pedale è un'immagine creata una volta sola; si ridisegnano solo lancette, luci e schermi (60 fotogrammi al secondo trascinando una manopola).
+Grafica: Ruling: in Fila i pedali sono grandi e la pedaliera scorre di lato; in Griglia e negli elenchi c'è la versione piccola senza scritte.
+Grafica: Ruling: in Fila si accende e spegne anche con un clic sull'interruttore disegnato; il doppio clic resta.
+Grafica: minor (deferred): l'apertura della finestra impiega circa un secondo in più per creare le superfici.
