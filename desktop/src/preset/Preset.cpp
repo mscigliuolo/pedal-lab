@@ -165,18 +165,72 @@ ImportReport importPedalLabWeb(const juce::var& json, const juce::File& libraryR
     return r;
 }
 
+juce::var presetToJson(const Chain& c, const juce::String& name)
+{
+    auto json = chainToJson(c);
+    auto* o = json.getDynamicObject();
+    o->setProperty("format", kOwnFormat);
+    o->setProperty("version", 2);
+    o->setProperty("name", name);
+    return json;
+}
+
+Chain chainFromLegacy(const Preset& p)
+{
+    Chain c;
+    auto value = [&](const char* id) {
+        const auto it = p.params.find(id);
+        return it != p.params.end() ? it->second : findSpec(id)->def;
+    };
+    c.inGain = value("in_gain");
+    c.outGain = value("out_gain");
+    for (const auto& t : blockTypes()) // l'elenco dei tipi è nell'ordine della catena v1
+    {
+        if (t.legacyOn == nullptr) continue;
+        Block b;
+        b.slot = b.col = (int) c.blocks.size();
+        b.uid = newUid();
+        b.type = t.key;
+        b.on = value(t.legacyOn) > 0.5f;
+        for (size_t i = 0; i < t.controls.size(); ++i) b.values[i] = value(t.controls[i].legacyId);
+        if (b.type == "nam") b.file = p.namPath;
+        if (b.type == "ir") b.file = p.irPath;
+        c.blocks.push_back(b);
+    }
+    relinkRow(c);
+    return c;
+}
+
 ImportReport loadPresetFile(const juce::File& file, const juce::File& libraryRoot)
 {
     if (!file.existsAsFile()) return failure(tr("file non trovato: ") + file.getFileName());
     const auto json = juce::JSON::parse(file);
     const auto format = json["format"].toString();
-    if (format == kWebFormat) return importPedalLabWeb(json, libraryRoot);
-
     ImportReport r;
+    if (format == kWebFormat)
+    {
+        r = importPedalLabWeb(json, libraryRoot);
+        r.chain = chainFromLegacy(r.preset);
+        r.name = r.preset.name;
+        return r;
+    }
+    if (format == kOwnFormat && (int) json["version"] > 2)
+        return failure(tr("preset creato da una versione più recente di Pedal Lab"));
+    if (format == kOwnFormat && (int) json["version"] == 2)
+    {
+        if (!json["blocks"].isArray()) return failure(tr("preset rovinato: manca l'elenco dei pedali"));
+        r.chain = chainFromJson(json, r.warnings);
+        r.name = json["name"].toString();
+        for (const auto& b : r.chain.blocks)
+            if (auto name = missingName(b.file); name.isNotEmpty()) r.missingFiles.add(name);
+        return r;
+    }
     juce::String err;
     auto p = fromJson(json, err);
     if (!p) return failure(err);
     r.preset = *p;
+    r.chain = chainFromLegacy(*p);
+    r.name = p->name;
     for (const auto* path : { &r.preset.namPath, &r.preset.irPath })
         if (auto name = missingName(*path); name.isNotEmpty()) r.missingFiles.add(name);
     return r;

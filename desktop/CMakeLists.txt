@@ -11,7 +11,7 @@ endif()
 include(cmake/Dependencies.cmake)
 
 # ---- Core DSP + preset, senza UI ----
-file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/dsp/*.cpp src/preset/*.cpp)
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/dsp/*.cpp src/chain/*.cpp src/preset/*.cpp)
 add_library(pedallab_core STATIC ${CORE_SOURCES} src/core_placeholder.cpp)
 target_include_directories(pedallab_core PUBLIC src)
 target_link_libraries(pedallab_core

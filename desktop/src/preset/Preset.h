@@ -2,8 +2,9 @@
 #include <map>
 #include <optional>
 #include <juce_core/juce_core.h>
+#include "chain/ChainModel.h"
 
-// Preset nel formato proprio ("pedal-lab-desktop-preset"): parametri per ID (Task 6) e percorsi delle catture.
+// Preset v1 (catena fissa di sei pedali): parametri per ID (Task 6) e percorsi delle catture.
 struct Preset
 {
     juce::String name;
@@ -15,11 +16,18 @@ juce::var toJson(const Preset&);
 // Valori fuori range vengono limitati, ID sconosciuti ignorati.
 std::optional<Preset> fromJson(const juce::var&, juce::String& error);
 
+// Preset v2: la catena libera.
+juce::var presetToJson(const Chain&, const juce::String& name);
+Chain chainFromLegacy(const Preset&);
+
 struct ImportReport
 {
     bool ok = true;
     juce::String error;
-    Preset preset;
+    Preset preset;                       // solo per v1 e Pedal Lab web
+    Chain chain;                         // sempre pronta all'uso se ok
+    juce::String name;
+    juce::StringArray warnings;          // parti scartate perché non valide
     juce::StringArray unsupportedBlocks; // "{label} · {modello}"
     juce::StringArray missingFiles;      // nomi dei file di cattura non trovati
 };
