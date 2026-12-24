@@ -2,6 +2,7 @@
 // Trasporto: dentro l'app usa le funzioni native di JUCE (WebView2); fuori (Piano 5) userà un WebSocket
 // con gli stessi messaggi {id, fn, args} → {id, result} ed eventi {event, data}.
 import { COLORS, drawPedal } from "./pedals.js";
+import { END_HELP, LINK_HELP, MANUAL, PEDAL_HELP, TOUR } from "./help.js";
 
 // ---- Trasporto ----
 async function makeTransport() {
@@ -143,6 +144,7 @@ function renderNotices() {
   const out = [];
   const add = (text, err) => out.push(h("div.note" + (err ? ".err" : ""), {}, text));
   if (linking) out.push(h("div.note", {}, `Scegli dove mandare il segnale di ${label(linking)}. `, h("button", { onclick: () => { linking = null; render(); } }, "Lascia stare")));
+  if (!tourSeen()) out.push(h("div.note", {}, "È la prima volta? In un minuto vedi come funziona. ", h("button.main", { onclick: tour }, "Inizia il giro"), " ", h("button", { onclick: () => { markTour(); renderNotices(); } }, "No, grazie")));
   if (!state.sounding) add("Nessun percorso arriva all'uscita: non si sente niente. Collega l'ultimo pedale all'uscita.", true);
   const loose = state.blocks.filter((b) => !b.connected);
   if (state.sounding && loose.length) add(`${loose.map((b) => label(b.id)).join(", ")}: ${loose.length > 1 ? "non sono collegati e non si sentono" : "non è collegato e non si sente"}.`);
@@ -357,7 +359,7 @@ function endPanel(end) {
   const isIn = end === "in", key = isIn ? "in_gain" : "out_gain";
   const c = { id: "gain", label: "Volume", min: isIn ? -24 : -40, max: isIn ? 24 : 12, def: 0, step: 0.1, unit: "dB" };
   return [
-    head(isIn ? "Ingresso" : "Uscita", null, isGrid() && isIn && h("button", { onclick: () => { linking = "in"; render(); } }, "Collega a…")),
+    head(isIn ? "Ingresso" : "Uscita", null, infoButton(isIn ? "l'ingresso" : "l'uscita", () => showHelp(END_HELP[end])), isGrid() && isIn && h("button", { onclick: () => { linking = "in"; render(); } }, "Collega a…")),
     h("p.hint", {}, isIn ? "Quanto forte entra la chitarra. Alzalo finché la barra IN si muove bene senza arrivare in fondo." : "Il volume finale. Se la barra OUT arriva in fondo, abbassalo."),
     h("div.knobs", {}, knob(c, state[key], (v) => { state[key] = v; send(end, "setGain", end, v); $(`.jack[data-id=${end}] span`).textContent = v.toFixed(1).replace(".", ",").replace("-", "−"); }, `${end}.gain`)),
     isGrid() ? linkList(end) : null,
@@ -374,6 +376,7 @@ function blockPanel(b) {
   };
   const full = state.blocks.length >= (grid ? catalog.maxBlocks : catalog.cols) || state.blocks.filter((x) => x.type === b.type).length >= t.max;
   const title = head(label(b.id), COLORS[b.type],
+    infoButton(t.name, () => pedalHelp(t)),
     h("button" + (b.on ? ".main" : ""), { "data-k": "on", role: "switch", "aria-checked": b.on, onclick: () => setOn(b, !b.on) }, b.on ? "Acceso" : "Spento"),
     h("span.gap"),
     go(0, -1, "←", "Sposta a sinistra"), grid && go(-1, 0, "↑", "Sposta in alto"), grid && go(1, 0, "↓", "Sposta in basso"), go(0, 1, "→", "Sposta a destra"),
@@ -418,7 +421,7 @@ function linkList(id) {
 }
 function linkPanel(from, to) {
   const l = state.links.find((x) => same(x.from, from) && same(x.to, to));
-  return [head(`${label(l.from)} → ${label(l.to)}`, null), h("p.hint", {}, "Quanto segnale passa da questa linea. Con due percorsi uguali, −6 dB ciascuno mantiene lo stesso volume."),
+  return [head(`${label(l.from)} → ${label(l.to)}`, null, infoButton("le linee", () => showHelp(LINK_HELP))), h("p.hint", {}, "Quanto segnale passa da questa linea. Con due percorsi uguali, −6 dB ciascuno mantiene lo stesso volume."),
     h("ul.links", {}, linkRow(l, "Volume"))];
 }
 
@@ -518,13 +521,86 @@ async function addPedal(row, col) {
   const type = await openDialog("", (close) => [h("h2", {}, "Aggiungi un pedale"), h("div.types", {}, catalog.types.map((t) => {
     const values = Object.fromEntries(t.controls.map((c) => [c.id, c.def]));
     const full = state.blocks.filter((b) => b.type === t.key).length >= t.max;
-    return h("button", { disabled: full, art: drawPedal(t.key, values, true), onclick: () => close(t.key) }, h("b", {}, t.name),
-      h("span", {}, full ? `Ne puoi usare al massimo ${t.max}.` : t.hint));
+    return h("div.type", {}, h("button", { disabled: full, art: drawPedal(t.key, values, true), onclick: () => close(t.key) }, h("b", {}, t.name),
+      h("span", {}, full ? `Ne puoi usare al massimo ${t.max}.` : t.hint)), infoButton(t.name, () => pedalHelp(t)));
   })), h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
   if (!type) return;
   const r = await call("addBlock", type, row, col);
   if (r.ok) selected = { block: r.id };
   refresh();
+}
+
+// ---- Aiuto: tasto "i", istruzioni e giro guidato (testi in help.js) ----
+const infoButton = (what, open) => h("button.info", { "data-k": "info", title: "A cosa serve e come si usa", "aria-label": `Spiegazione: ${what}`, "aria-haspopup": "dialog", onclick: open }, "i");
+
+function showHelp(help, type) {
+  const part = (title, ...kids) => [h("h3", {}, title), ...kids];
+  return openDialog(".help", (close) => [
+    h("div.helphead", { art: type && drawPedal(type.key, Object.fromEntries(type.controls.map((c) => [c.id, c.def])), true) }, h("h2", {}, help.title ?? type.name)),
+    part("A cosa serve", h("p", {}, help.what)),
+    help.where && part("Dove metterlo", h("p", {}, help.where)),
+    part("Come si usa", h("ol", {}, help.steps.map((s) => h("li", {}, s)))),
+    type && part("Le regolazioni", h("dl", {}, type.controls.map((c) => [h("dt", {}, c.label), h("dd", {}, help.controls[c.id])]))),
+    part("Attenzione", h("p", {}, help.care)),
+    h("div.actions", {}, h("button", { autofocus: true, onclick: () => close() }, "Chiudi"))]);
+}
+const pedalHelp = (t) => showHelp(PEDAL_HELP[t.key], t);
+
+async function guide() {
+  const what = await openDialog(".help", (close) => [
+    h("h2", {}, "Guida"),
+    h("p", {}, "Il giro guidato ti mostra i comandi uno per uno, direttamente sullo schermo."),
+    h("button.main", { autofocus: true, onclick: () => close("tour") }, "Inizia il giro guidato"),
+    h("h3", {}, "Istruzioni"),
+    MANUAL.map((s) => h("details", {}, h("summary", {}, s.title),
+      s.steps ? h("ol", {}, s.steps.map((x) => h("li", {}, x))) : h("dl", {}, s.pairs.map(([q, a]) => [h("dt", {}, q), h("dd", {}, a)])))),
+    h("h3", {}, "I pedali, uno per uno"),
+    h("div.chips", {}, catalog.types.map((t) => h("button", { onclick: () => pedalHelp(t) }, t.name))),
+    h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
+  if (what === "tour") tour();
+}
+
+// Il giro si propone una volta sola. Se la memoria della pagina non è disponibile, non si propone.
+const tourSeen = () => { try { return localStorage.getItem("pedallab.tour") === "1"; } catch { return true; } };
+const markTour = () => { try { localStorage.setItem("pedallab.tour", "1"); } catch { /* si riproporrà */ } };
+
+function tour() {
+  markTour();
+  renderNotices();
+  const steps = TOUR.filter((s) => !s.on || $(s.on)); // con la catena vuota alcuni passi non hanno niente da indicare
+  let at = 0;
+  const spot = h("div.spot"), tip = h("div.tip", { "aria-live": "polite" });
+  const d = h("dialog.tour", { "aria-label": "Giro guidato" }, spot, tip);
+  const place = () => {
+    const target = steps[at].on && $(steps[at].on);
+    spot.classList.toggle("none", !target);
+    const w = tip.offsetWidth, t = tip.offsetHeight, m = 12;
+    if (!target) { tip.style.left = `${(innerWidth - w) / 2}px`; tip.style.top = `${Math.max(m, (innerHeight - t) / 2)}px`; return; }
+    target.scrollIntoView({ block: "center", inline: "center" });
+    const r = target.getBoundingClientRect(), x = Math.max(4, r.left - 6), y = Math.max(4, r.top - 6);
+    const right = Math.min(innerWidth - 4, r.right + 6), bottom = Math.min(innerHeight - 4, r.bottom + 6);
+    Object.assign(spot.style, { left: `${x}px`, top: `${y}px`, width: `${right - x}px`, height: `${bottom - y}px` });
+    // Sotto se c'è posto, altrimenti sopra, altrimenti in fondo allo schermo.
+    const top = bottom + m + t <= innerHeight - m ? bottom + m : y - m - t >= m ? y - m - t : innerHeight - t - m;
+    tip.style.top = `${Math.max(m, top)}px`;
+    tip.style.left = `${Math.max(m, Math.min(innerWidth - w - m, (x + right) / 2 - w / 2))}px`;
+  };
+  const go = (n) => {
+    if (n >= steps.length) return d.close();
+    at = Math.max(0, n);
+    const last = at === steps.length - 1;
+    const next = h("button.main", { onclick: () => go(at + 1) }, last ? "Fine" : "Avanti");
+    tip.replaceChildren(h("h2", {}, steps[at].title), h("p", {}, steps[at].text),
+      h("div.actions", {}, h("span.count", {}, `${at + 1} di ${steps.length}`), !last && h("button", { onclick: () => d.close() }, "Chiudi"), at > 0 && h("button", { onclick: () => go(at - 1) }, "Indietro"), next));
+    place();
+    next.focus({ preventScroll: true });
+  };
+  d.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" && at < steps.length - 1) go(at + 1); if (e.key === "ArrowLeft") go(at - 1); });
+  d.addEventListener("close", () => { removeEventListener("resize", place); d.remove(); });
+  addEventListener("resize", place);
+  document.body.append(d);
+  d.showModal();
+  go(0);
 }
 
 // ---- Preset ----
@@ -705,6 +781,7 @@ async function main() {
   $("#preset").onclick = () => presets();
   $("#btn-save").onclick = () => save();
   $("#btn-undo").onclick = () => change("undo");
+  $("#btn-guide").onclick = guide;
   $("#btn-more").onclick = more;
   $("#mode-row").onclick = () => setMode("row");
   $("#mode-grid").onclick = () => setMode("grid");

@@ -33,8 +33,8 @@
 
 **Produces:** `BlockTypeSpec{key,name,family,usesFile,controls}`, `blockTypes()`, `findBlockType(key)`; `Block{slot,uid,type,row,col,on,values[8],file}`, `Link{from,to,gainDb}` (`kIn=-1`, `kOut=-2`), `Chain{mode,blocks,links,inGain,outGain}`; `sanitize(Chain&) → StringArray`; `chainToJson/chainFromJson`; `chainFromLegacy(Preset)`. Operazioni che restituiscono il testo dell'errore (vuoto = riuscita): `addBlock`, `removeBlock`, `moveBlock`, `duplicateBlock`, `connect`, `disconnect`, `setLinkGain`; `isSinglePath`, `mainPath`. `loadPresetFile` riempie anche `report.chain`.
 
-- [ ] Test: andata e ritorno JSON; tipi ignoti, valori non numerici, celle doppie, limiti e collegamenti all'indietro scartati e segnalati; v1 → 6 blocchi in fila con gli stessi valori; inserimento/spostamento/eliminazione in Fila rinumera e ricollega; in Griglia l'eliminazione ricuce i vicini; percorso principale = quello più in alto.
-- [ ] Rosso → implementazione → verde → commit.
+- [x] Test: andata e ritorno JSON; tipi ignoti, valori non numerici, celle doppie, limiti e collegamenti all'indietro scartati e segnalati; v1 → 6 blocchi in fila con gli stessi valori; inserimento/spostamento/eliminazione in Fila rinumera e ricollega; in Griglia l'eliminazione ricuce i vicini; percorso principale = quello più in alto.
+- [x] Rosso → implementazione → verde → commit.
 
 ## Task 2: motore
 
@@ -44,8 +44,8 @@
 
 Regole: dissolvenza 5 ms in uscita, scambio, 5 ms in entrata; le istanze si riusano per `uid`; on/off con rampa di 10 ms; ritardi per collegamento per allineare i percorsi; le catture si caricano prima della pubblicazione.
 
-- [ ] Test: uguale a SignalChain v1 (1e-5) con tutti i blocchi accesi; Fila = Griglia; due percorsi uguali a −6,0206 dB = uno solo; percorso con blocco in ritardo di 32 campioni allineato; coda del delay conservata dopo spostamento; nessun salto oltre la soglia durante 200 cambi; nessuna allocazione in `process` anche durante lo scambio; stereo conservato da EQ/IR, sommato da NAM; blocchi scollegati = silenzio; NaN-free con valori casuali; buffer 1/37/512; 44,1/48/96 kHz.
-- [ ] Rosso → implementazione → verde → commit.
+- [x] Test: uguale a SignalChain v1 (1e-5) con tutti i blocchi accesi; Fila = Griglia; due percorsi uguali a −6,0206 dB = uno solo; percorso con blocco in ritardo di 32 campioni allineato; coda del delay conservata dopo spostamento; nessun salto oltre la soglia durante 200 cambi; nessuna allocazione in `process` anche durante lo scambio; stereo conservato da EQ/IR, sommato da NAM; blocchi scollegati = silenzio; NaN-free con valori casuali; buffer 1/37/512; 44,1/48/96 kHz.
+- [x] Rosso → implementazione → verde → commit.
 
 ## Task 3: processor, stato, bridge, render
 
@@ -53,8 +53,8 @@ Regole: dissolvenza 5 ms in uscita, scambio, 5 ms in entrata; le istanze si rius
 
 **Produces (bridge):** `getCatalog`, `getState`, `setParam(slot,ctrl|"on",v)`, `setGain("in"|"out",v)`, `addBlock`, `removeBlock`, `duplicateBlock`, `moveBlock`, `connect`, `disconnect`, `setLinkGain`, `setMode(mode,force)`, `undo`, `loadFile(slot,path)`, `loadPreset(path)`, `savePreset(path,name)`. Eventi: `levels{in,out,cpu}`, `paramChanged{slot,ctrl,value}`, `stateChanged`.
 
-- [ ] Test: stato VST3 andata e ritorno con griglia; stato della beta 0.1.0 convertito; undo 20 passi che conserva i valori attuali dei blocchi rimasti; argomenti sbagliati rifiutati con errore; file mancante conserva il percorso; render v2.
-- [ ] Rosso → implementazione → verde → commit.
+- [x] Test: stato VST3 andata e ritorno con griglia; stato della beta 0.1.0 convertito; undo 20 passi che conserva i valori attuali dei blocchi rimasti; argomenti sbagliati rifiutati con errore; file mancante conserva il percorso; render v2.
+- [x] Rosso → implementazione → verde → commit.
 
 ## Task 4: catene pronte e spazi
 
@@ -62,17 +62,17 @@ Regole: dissolvenza 5 ms in uscita, scambio, 5 ms in entrata; le istanze si rius
 
 **Produces (bridge):** `listPresets`, `loadFactory(i)`, `loadSlot(n)`, `saveSlot(n,name)`, `renameSlot`, `copySlot(from,to)`, `clearSlot(n)` (nel Cestino).
 
-- [ ] Test: 8 catene pronte (4 Fila, 4 Griglia) già valide e con uscita non muta; 32 spazi; salva/riapri uguale; file rovinato segnalato e non vuoto; numeri fuori 1–32 rifiutati.
-- [ ] Rosso → implementazione → verde → commit.
+- [x] Test: 8 catene pronte (4 Fila, 4 Griglia) già valide e con uscita non muta; 32 spazi; salva/riapri uguale; file rovinato segnalato e non vuoto; numeri fuori 1–32 rifiutati.
+- [x] Rosso → implementazione → verde → commit.
 
 ## Task 5: interfaccia
 
 **Files:** Rewrite `ui/index.html`, `ui/style.css`, `ui/app.js`; Create `ui/pedals.js` (disegni).
 
-- [ ] Fila con (+) e trascinamento; Griglia con linee, collegamenti e volumi; pannello con manopole; elenco preset; finestre di conferma; avvisi (scollegato, file mancante, NAM dopo stereo, CPU).
-- [ ] Prova nell'app vera via debug di WebView2: costruire una griglia, salvarla, riaprirla; 360, 1000 e 1600 px; tastiera; nome con `<b>`.
-- [ ] Commit.
+- [x] Fila con (+) e trascinamento; Griglia con linee, collegamenti e volumi; pannello con manopole; elenco preset; finestre di conferma; avvisi (scollegato, file mancante, NAM dopo stereo, CPU).
+- [x] Prova nell'app vera via debug di WebView2: costruire una griglia, salvarla, riaprirla; 360, 1000 e 1600 px; tastiera; nome con `<b>`.
+- [x] Commit.
 
 ## Task 6: chiusura
 
-- [ ] Suite completa, versione 0.2.0, installer, README, registro decisioni, commit.
+- [x] Suite completa, versione 0.2.0, installer, README, registro decisioni, commit.

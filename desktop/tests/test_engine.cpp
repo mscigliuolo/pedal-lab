@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
+#include <atomic>
 #include <random>
+#include <thread>
 #include "TestDir.h"
 #include "TestSignals.h"
 #include "chain/ChainEdit.h"
@@ -395,4 +397,49 @@ TEST_CASE("engine: result does not depend on block size, delay time is right at 
         const auto peak = std::max_element(o.L.begin() + 1, o.L.end()) - o.L.begin();
         REQUIRE(std::abs((int) peak - (int) std::lround(0.38 * rate)) <= 1);
     }
+}
+
+TEST_CASE("engine: audio and edits on two threads at once")
+{
+    const auto ir = writeIr("contemporanei.wav");
+    Chain c;
+    add(c, "nam", 0, 0);
+    add(c, "ir", 0, 1);
+    add(c, "dly", 0, 2);
+    c.blocks[0].file = model().getFullPathName();
+    c.blocks[1].file = ir.getFullPathName();
+    Rig r(c);
+    std::atomic<bool> stop { false }, finite { true };
+    std::atomic<int> blocks { 0 };
+    std::thread audio([&] {
+        const auto in = noise(-20.0, 128);
+        Signal L(128), R(128);
+        while (!stop.load())
+        {
+            r.e.process(in.data(), L.data(), R.data(), 128);
+            if (!allFinite(L.data(), 128) || !allFinite(R.data(), 128)) finite = false;
+            ++blocks;
+        }
+    });
+    std::mt19937 rng(5);
+    for (int i = 0; i < 300; ++i)
+    {
+        switch (rng() % 6)
+        {
+            case 0: chainedit::add(c, blockTypes()[rng() % 6].key, 0, (int) (rng() % 6)); break;
+            case 1: if (c.blocks.size() > 2) chainedit::remove(c, c.blocks[rng() % c.blocks.size()].slot); break;
+            case 2: chainedit::move(c, c.blocks[0].slot, 0, (int) (rng() % c.blocks.size())); break;
+            case 3: for (auto& b : c.blocks) b.uid = newUid(); break; // altro preset
+            case 4: for (auto& b : c.blocks) if (b.type == "ir") { b.file = ir.getFullPathName(); r.e.loadInto(b.slot, ir); } break;
+            default: c.blocks[rng() % c.blocks.size()].on ^= true;
+        }
+        r.e.beginEdit();
+        r.e.setSlotValues(c);
+        r.e.setChain(c);
+        std::this_thread::sleep_for(std::chrono::milliseconds(rng() % 4));
+    }
+    stop = true;
+    audio.join();
+    REQUIRE(finite.load());
+    REQUIRE(blocks.load() > 300);
 }

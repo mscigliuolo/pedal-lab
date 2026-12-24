@@ -1,10 +1,13 @@
-# Pedal Lab Desktop (beta 0.1.0)
+# Pedal Lab Desktop (beta 0.2.0)
 
 App Windows (più plugin VST3) che elabora la chitarra in tempo reale:
 
-**noise gate → NAM → IR → EQ → delay → riverbero**
+La catena è libera: aggiungi, togli e sposti i pedali come vuoi (gate, NAM, IR, EQ, delay, riverbero), in due viste:
 
-I preset sono file JSON. L'app apre anche i preset esportati da Pedal Lab web.
+- **Fila**: un pedale dopo l'altro. È il modo più semplice per imparare.
+- **Griglia**: 4 righe per 12 colonne, con percorsi paralleli che si dividono e si riuniscono (due ampli, due casse, effetti accanto al suono asciutto).
+
+Ci sono 8 catene pronte e 32 spazi per salvare le tue. L'app apre anche i preset della versione 0.1 e quelli esportati da Pedal Lab web.
 
 ## Installare
 
@@ -19,10 +22,22 @@ Le tue catture vanno in `Documenti\Pedal Lab\catture\nam` (file `.nam`) e `Docum
 
 ## Usare l'app
 
-1. Apri **Impostazioni audio** e scegli la scheda audio, l'ingresso della chitarra e il buffer (128 campioni è un buon inizio).
-2. **Carica NAM** e **Carica IR** per scegliere ampli e cassa.
-3. Clicca un pedale per vederne i controlli; il pulsante ⏻ lo accende o lo spegne.
-4. **Salva preset** e **Apri preset** salvano e riaprono il suono.
+1. Apri **Altro → Impostazioni audio** e scegli la scheda audio, l'ingresso della chitarra e il buffer (128 campioni è un buon inizio).
+2. Clicca il nome in alto per aprire l'elenco: parti da una catena pronta o da uno dei tuoi spazi.
+3. Clicca un pedale per regolarlo. Nei pedali NAM e IR premi **Scegli un suono** per caricare la cattura dell'ampli e la cassa.
+4. Il **+** aggiunge un pedale. Per spostarlo trascinalo, oppure usa le frecce nel pannello.
+5. In Griglia trascina il pallino a destra di un pedale sul pedale da collegare (o usa **Collega a…**). Clicca una linea per cambiarne il volume o scollegarla.
+6. **Salva** mette la catena in uno dei 32 spazi; **Annulla** torna indietro fino a 20 modifiche. In **Altro** trovi Importa ed Esporta.
+
+Non sai a cosa serve un pedale? Premi il tasto **i** accanto al suo nome. In **Guida** trovi un giro guidato di un minuto e le istruzioni.
+
+Manopole: trascina su o giù, con Maiusc per andare piano; doppio clic per il valore di partenza; oppure scrivi il numero. Tasti: Canc elimina il pedale, Alt + frecce lo sposta, Ctrl+Z annulla, Ctrl+S salva.
+
+Limiti di una catena: 24 pedali (12 in Fila), di cui al massimo 2 NAM e 4 IR. Se la CPU supera il 70% l'app avvisa.
+
+I 32 spazi sono file in `Documenti\Pedal Lab\preset` (`01.json` … `32.json`): copiali per farne una copia di sicurezza.
+
+Nel plugin VST3 l'automazione usa parametri fissi: ogni pedale ha un posto (Pedale 1 … 24) con acceso/spento e 8 controlli, e lo mantiene quando lo sposti. I progetti salvati con la 0.1 ritrovano il suono, ma le automazioni vanno ricollegate.
 
 Se il modello NAM è registrato a una frequenza diversa da quella della scheda (per esempio 48000 Hz contro 44100 Hz), l'app suona lo stesso ma mostra un avviso: imposta la scheda alla frequenza del modello.
 
@@ -75,11 +90,10 @@ pedallab-render chitarra-di.wav mio-preset.json risultato.wav --library "$env:US
 ## Limiti dell'MVP
 
 - Solo Windows x64.
-- Un solo modello NAM e una sola IR alla volta; catena fissa (l'ordine dei pedali non si cambia).
+- I modelli NAM sono mono: dopo un riverbero sommano il segnale a mono (l'app lo segnala).
 - Dai preset di Pedal Lab web vengono importati gate, NAM, IR, EQ, delay, riverbero e volume. Compressore, drive, ampli, cassa, modulazione, wah e pitch non sono supportati: l'app li elenca e li ignora.
 - Nessun ricampionamento del modello NAM: la scheda va impostata alla frequenza del modello.
 - ASIO non ancora provato con una scheda audio esterna.
-- L'interfaccia è essenziale; quella definitiva è prevista in una fase successiva.
 
 ## Licenze
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(PedalLabDesktop VERSION 0.1.0 LANGUAGES C CXX)
+project(PedalLabDesktop VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,7 +48,7 @@ configure_file(${juce_SOURCE_DIR}/modules/juce_gui_extra/native/javascript/index
   ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js COPYONLY)
 configure_file(${juce_SOURCE_DIR}/modules/juce_gui_extra/native/javascript/check_native_interop.js
   ${CMAKE_CURRENT_BINARY_DIR}/ui/check_native_interop.js COPYONLY)
-juce_add_binary_data(PedalLabUi SOURCES ui/index.html ui/app.js ui/pedals.js ui/style.css ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js
+juce_add_binary_data(PedalLabUi SOURCES ui/index.html ui/app.js ui/help.js ui/pedals.js ui/style.css ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js
   ${CMAKE_CURRENT_BINARY_DIR}/ui/check_native_interop.js)
 target_link_libraries(PedalLab PRIVATE pedallab_core PedalLabUi juce::juce_audio_utils juce::juce_gui_extra)
 

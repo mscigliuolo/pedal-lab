@@ -64,3 +64,16 @@ Beta: Ruling: un preset (o lo stato dell'host) senza NAM/IR, o con file mancanti
 Beta: fixed i 3 "minor (deferred)" qui sopra: preset senza NAM/IR, percorsi vuoti o relativi nel bridge, intestazione che copriva la riga dei file (ora non è più fissa sotto 560 px di altezza o 600 di larghezza).
 Beta: Ruling: ASIO sempre attivo (JUCE_ASIO=1) con gli header inclusi in JUCE 8.0.18, sotto GPLv3; tolta l'opzione PEDALLAB_ASIO. Provato solo con "Realtek ASIO": il driver si apre ma non consegna audio e con il solo ingresso si blocca. Da provare con una scheda audio esterna.
 Beta: da osservare: in una prova su 11 circa la finestra si è chiusa dopo ~3 s, senza crash registrato da Windows e senza ripetersi (forse chiusa a mano). Se ricapita, indagare.
+
+## Catena libera 0.2.0 (2026-12-24)
+Catena: Ruling: un solo motore a grafo; la Fila è una griglia con una riga, quindi al massimo 12 pedali (24 in Griglia).
+Catena: Ruling: al cambio di struttura il volume scende per 5 ms, si scambia il grafo e risale per 5 ms; accensione e spegnimento sfumano in 10 ms. Sfuma anche l'ingresso di delay, riverbero e IR, altrimenti il taglio si risente nell'eco.
+Catena: Ruling: un delay o riverbero spento si azzera: alla riaccensione niente echi vecchi (nella 0.1 restavano).
+Catena: Ruling: 218 parametri fissi (2 volumi + 24 posti × 9). Gli ID della 0.1 non ci sono più: lo stato salvato si converte, le automazioni no.
+Catena: Ruling: Annulla riguarda la struttura e i file; i pedali rimasti tengono le manopole mosse nel frattempo. I volumi delle linee contano come manopole.
+Catena: Ruling: un file mancante resta scritto nel preset (il disco può tornare); il pedale lascia passare il segnale. Cambia la scelta della beta 0.1, che toglieva il percorso.
+Catena: Ruling: la vecchia SignalChain sta in desktop/tests/legacy come riferimento: i preset v1 devono suonare uguali (differenza < 2e-5).
+Catena: Ruling: le catene pronte sono pareggiate in volume (±1,5 dB con rumore a −18 dB), misurate senza NAM né IR caricati.
+Catena: Ruling: test in parallelo (ctest -j 8), ognuno con la sua cartella temporanea.
+Catena: verificata nell'app vera con mouse e tastiera simulati (360, 800, 1000, 1600 px). Da provare a mano: tocco, chitarra con NAM/IR veri, VST3 in un host.
+Catena: Ruling: aiuto nell'app (richiesta dell'utente): tasto "i" su ogni pedale, ingresso, uscita e linee, più Guida con giro guidato e istruzioni. I testi stanno in desktop/ui/help.js; un test verifica che ogni pedale e ogni controllo del catalogo abbia la sua spiegazione. L'area "Impara" con le ricette resta un lavoro a parte.

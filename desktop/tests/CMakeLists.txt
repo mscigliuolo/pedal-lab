@@ -8,6 +8,7 @@ add_executable(pedallab_tests ${TEST_SOURCES}
 target_link_libraries(pedallab_tests PRIVATE pedallab_core Catch2::Catch2WithMain)
 target_compile_definitions(pedallab_tests PRIVATE
   PEDALLAB_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+  PEDALLAB_UI_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../ui"
   PEDALLAB_NAM_MODELS="${NAM_EXAMPLE_MODELS_DIR}")
 if(MSVC)
   target_compile_options(pedallab_tests PRIVATE /MP4)
