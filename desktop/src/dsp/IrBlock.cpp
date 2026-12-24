@@ -40,6 +40,12 @@ LoadResult IrBlock::load(const juce::File& file)
     return r;
 }
 
+void IrBlock::settle()
+{
+    // prepare() completa i caricamenti in attesa e installa l'IR subito, senza dissolvenza.
+    if (loaded.load()) convolution.prepare({ sampleRate, (juce::uint32) maxBlock, 1 });
+}
+
 void IrBlock::setLowCutHz(float hz) { if (hz != lowCutHz) { lowCutHz = hz; updateFilters(); } }
 void IrBlock::setHighCutHz(float hz) { if (hz != highCutHz) { highCutHz = hz; updateFilters(); } }
 void IrBlock::setMix(float m) { mix = std::clamp(m, 0.0f, 1.0f); }

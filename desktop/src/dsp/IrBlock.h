@@ -13,6 +13,7 @@ public:
     void prepare(double sampleRate, int maxBlock);
     LoadResult load(const juce::File& file); // da chiamare fuori dal thread audio
     void unload() { loaded = false; }        // senza IR il blocco lascia passare il segnale
+    void settle(); // non durante l'audio: rende l'IR appena caricata subito attiva
     void setLowCutHz(float hz);
     void setHighCutHz(float hz);
     void setMix(float mix);

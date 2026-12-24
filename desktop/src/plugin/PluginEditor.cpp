@@ -83,23 +83,23 @@ juce::WebBrowserComponent::Options PedalLabEditor::makeOptions()
 
     // Funzioni che aprono finestre native: solo dentro l'app.
     o = o.withNativeFunction("chooseAndLoad", [this](const juce::Array<juce::var>& args, Completion done) {
-        const auto kind = args.isEmpty() ? juce::String() : args[0].toString();
-        const bool nam = kind == "nam";
+        const auto id = args.isEmpty() ? juce::var() : args[0];
+        const auto chain = proc.chain();
+        const auto* block = chain.find((int) id - 1);
+        const bool nam = block != nullptr && block->type == "nam";
         choose(nam ? tr("Carica cattura NAM") : tr("Carica risposta all'impulso"),
                nam ? "*.nam" : "*.wav;*.aif;*.aiff;*.flac", false,
-               [this, kind, done](const juce::File& f) {
-                   done(bridge.call("loadFile", { juce::var(kind), juce::var(f.getFullPathName()) }));
-               },
+               [this, id, done](const juce::File& f) { done(bridge.call("loadFile", { id, juce::var(f.getFullPathName()) })); },
                done);
     });
     o = o.withNativeFunction("chooseAndLoadPreset", [this](const juce::Array<juce::var>&, Completion done) {
-        choose(tr("Apri preset"), "*.json", false,
+        choose(tr("Importa preset"), "*.json", false,
                [this, done](const juce::File& f) { done(bridge.call("loadPreset", { juce::var(f.getFullPathName()) })); },
                done);
     });
     o = o.withNativeFunction("chooseAndSavePreset", [this](const juce::Array<juce::var>& args, Completion done) {
         const auto name = args.isEmpty() ? juce::String("Preset") : args[0].toString();
-        choose(tr("Salva preset"), "*.json", true,
+        choose(tr("Esporta preset"), "*.json", true,
                [this, name, done](const juce::File& f) {
                    done(bridge.call("savePreset", { juce::var(f.withFileExtension("json").getFullPathName()), juce::var(name) }));
                },
@@ -120,9 +120,9 @@ void PedalLabEditor::choose(const juce::String& title, const juce::String& patte
 {
     proc.libraryRoot.createDirectory();
     chooser = std::make_unique<juce::FileChooser>(title, proc.libraryRoot, patterns);
-    const int flags = save ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting
+    const int chooserFlags = save ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting
                            : juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
-    chooser->launchAsync(flags, [onChosen, done](const juce::FileChooser& fc) {
+    chooser->launchAsync(chooserFlags, [onChosen, done](const juce::FileChooser& fc) {
         const auto f = fc.getResult();
         if (f == juce::File()) done(cancelled());
         else onChosen(f);

@@ -1,13 +1,13 @@
 #pragma once
 #include <atomic>
 #include <vector>
-#include "DelayBlock.h"
-#include "Eq5Band.h"
-#include "IrBlock.h"
-#include "NamBlock.h"
-#include "NoiseGate.h"
-#include "Params.h"
-#include "ReverbBlock.h"
+#include "dsp/DelayBlock.h"
+#include "dsp/Eq5Band.h"
+#include "dsp/IrBlock.h"
+#include "dsp/NamBlock.h"
+#include "dsp/NoiseGate.h"
+#include "ChainParams.h"
+#include "dsp/ReverbBlock.h"
 
 // Catena a ordine fisso: in_gain → gate → NAM → IR → EQ → (mono→stereo) delay → riverbero → out_gain.
 // Un blocco spento viene saltato. process() accetta qualunque n e lo suddivide in blocchi da maxBlock.

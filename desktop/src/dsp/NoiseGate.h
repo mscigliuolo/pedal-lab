@@ -8,7 +8,8 @@ public:
     void prepare(double sampleRate);
     void setThresholdDb(float db);
     void setReleaseMs(float ms);
-    void process(float* mono, int numSamples) noexcept;
+    void process(float* mono, int numSamples) noexcept { process(mono, nullptr, numSamples); }
+    void process(float* L, float* R, int numSamples) noexcept; // R può mancare; stesso guadagno sui due canali
     void reset();
 
 private:

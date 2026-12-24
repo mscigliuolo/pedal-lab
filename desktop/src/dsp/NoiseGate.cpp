@@ -37,11 +37,11 @@ void NoiseGate::updateCoefficients()
     holdSamples = (int) (0.010 * sampleRate);
 }
 
-void NoiseGate::process(float* x, int n) noexcept
+void NoiseGate::process(float* x, float* r, int n) noexcept
 {
     for (int i = 0; i < n; ++i)
     {
-        const float a = std::abs(x[i]);
+        const float a = r != nullptr ? std::max(std::abs(x[i]), std::abs(r[i])) : std::abs(x[i]);
         envelope = std::max(a, envelope * detectorDecay);
 
         if (envelope >= thresholdLin)
@@ -54,6 +54,8 @@ void NoiseGate::process(float* x, int n) noexcept
         else
             gainDb = std::max(floorDb, gainDb - releaseStepDb);
 
-        x[i] *= std::pow(10.0f, gainDb * 0.05f);
+        const float g = std::pow(10.0f, gainDb * 0.05f);
+        x[i] *= g;
+        if (r != nullptr) r[i] *= g;
     }
 }

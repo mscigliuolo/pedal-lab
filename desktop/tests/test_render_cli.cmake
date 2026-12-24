@@ -38,3 +38,16 @@ expect_exit(0 "${RENDER}" "${WORK}/di_riff.wav" "${WORK}/manca.json" "${WORK}/y.
 if(NOT last_err MATCHES "sparito.nam")
   message(FATAL_ERROR "manca l'avviso sul file non trovato: ${last_err}")
 endif()
+
+# Griglia v2 con due percorsi: funziona. Senza percorso verso l'uscita: file muto e avviso.
+set(blocks "\"blocks\":[{\"id\":1,\"type\":\"eq\",\"row\":0,\"col\":0},{\"id\":2,\"type\":\"dly\",\"row\":1,\"col\":0}]")
+file(WRITE "${WORK}/grid.json" "{\"format\":\"pedal-lab-desktop-preset\",\"version\":2,\"name\":\"g\",\"mode\":\"grid\",${blocks},\"links\":[{\"from\":\"in\",\"to\":1},{\"from\":\"in\",\"to\":2},{\"from\":1,\"to\":\"out\"},{\"from\":2,\"to\":\"out\"}]}")
+expect_exit(0 "${RENDER}" "${WORK}/di_riff.wav" "${WORK}/grid.json" "${WORK}/grid.wav")
+if(NOT last_err STREQUAL "")
+  message(FATAL_ERROR "avvisi inattesi: ${last_err}")
+endif()
+file(WRITE "${WORK}/muto.json" "{\"format\":\"pedal-lab-desktop-preset\",\"version\":2,\"name\":\"m\",\"mode\":\"grid\",${blocks},\"links\":[]}")
+expect_exit(0 "${RENDER}" "${WORK}/di_riff.wav" "${WORK}/muto.json" "${WORK}/muto.wav")
+if(NOT last_err MATCHES "nessun percorso")
+  message(FATAL_ERROR "manca l'avviso sul percorso: ${last_err}")
+endif()

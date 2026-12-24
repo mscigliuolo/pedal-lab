@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "TestDir.h"
 #include <atomic>
 #include <thread>
 #include <juce_core/juce_core.h>
@@ -13,7 +14,7 @@ juce::File model(const char* name) { return juce::File(PEDALLAB_NAM_MODELS).getC
 
 juce::File corruptModel()
 {
-    auto d = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("pedallab_tests");
+    auto d = testdir::root();
     d.createDirectory();
     auto f = d.getChildFile("troncato.nam");
     f.replaceWithText(model("wavenet.nam").loadFileAsString().substring(0, 200));
@@ -110,4 +111,21 @@ TEST_CASE("nam: in/out gain")
     const auto ya = run(a, in), yb = run(b, in);
     const double diff = rmsDb(yb, 4800, 4800) - rmsDb(ya, 4800, 4800);
     REQUIRE(std::abs(diff - 6.0) < 0.1);
+}
+
+TEST_CASE("nam: file names outside the system code page")
+{
+    const auto dir = testdir::root().getChildFile(juce::String::fromUTF8("プリンス ñ è"));
+    dir.createDirectory();
+    const auto good = dir.getChildFile(juce::String::fromUTF8("アンプ.nam")), bad = dir.getChildFile(juce::String::fromUTF8("壊れた.nam"));
+    REQUIRE(model("wavenet.nam").copyFileTo(good));
+    bad.replaceWithText("{");
+    NamBlock nam;
+    nam.prepare(48000.0, 256);
+    const auto r = nam.load(good);
+    INFO(r.message.toStdString());
+    REQUIRE(r.ok);
+    REQUIRE_FALSE(nam.load(bad).ok);
+    REQUIRE_FALSE(nam.load(dir.getChildFile("manca.nam")).ok);
+    REQUIRE(nam.hasModel());
 }

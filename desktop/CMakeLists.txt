@@ -14,6 +14,9 @@ include(cmake/Dependencies.cmake)
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/dsp/*.cpp src/chain/*.cpp src/preset/*.cpp)
 add_library(pedallab_core STATIC ${CORE_SOURCES} src/core_placeholder.cpp)
 target_include_directories(pedallab_core PUBLIC src)
+if(MSVC)
+  target_compile_options(pedallab_core PRIVATE /MP4)
+endif()
 target_link_libraries(pedallab_core
   # WHOLE_ARCHIVE: NAM registra le architetture con inizializzatori statici che il linker altrimenti scarta.
   PUBLIC juce::juce_dsp juce::juce_audio_formats juce::juce_audio_processors "$<LINK_LIBRARY:WHOLE_ARCHIVE,NeuralAmpModelerCore>"
@@ -45,7 +48,7 @@ configure_file(${juce_SOURCE_DIR}/modules/juce_gui_extra/native/javascript/index
   ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js COPYONLY)
 configure_file(${juce_SOURCE_DIR}/modules/juce_gui_extra/native/javascript/check_native_interop.js
   ${CMAKE_CURRENT_BINARY_DIR}/ui/check_native_interop.js COPYONLY)
-juce_add_binary_data(PedalLabUi SOURCES ui/index.html ui/app.js ui/style.css ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js
+juce_add_binary_data(PedalLabUi SOURCES ui/index.html ui/app.js ui/pedals.js ui/style.css ${CMAKE_CURRENT_BINARY_DIR}/ui/juce.js
   ${CMAKE_CURRENT_BINARY_DIR}/ui/check_native_interop.js)
 target_link_libraries(PedalLab PRIVATE pedallab_core PedalLabUi juce::juce_audio_utils juce::juce_gui_extra)
 

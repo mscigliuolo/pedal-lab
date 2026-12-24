@@ -147,6 +147,17 @@ juce::String move(Chain& c, int slot, int row, int col)
     return {};
 }
 
+juce::String makeRoom(Chain& c, int col)
+{
+    if (!c.grid) return tr("serve solo in Griglia");
+    if (col < 0 || col >= kCols) return tr("casella fuori dalla griglia");
+    if (std::any_of(c.blocks.begin(), c.blocks.end(), [](const Block& b) { return b.col == kCols - 1; }))
+        return tr("non c'è spazio: l'ultima colonna è occupata");
+    for (auto& b : c.blocks)
+        if (b.col >= col) ++b.col;
+    return {};
+}
+
 juce::String connect(Chain& c, int from, int to)
 {
     if (!c.grid) return tr("i collegamenti si cambiano solo in Griglia");

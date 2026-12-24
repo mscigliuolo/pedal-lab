@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "TestDir.h"
 #include <thread>
 #include "TestSignals.h"
 #include "dsp/IrBlock.h"
@@ -9,9 +10,7 @@ namespace
 {
 juce::File testDir()
 {
-    auto d = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("pedallab_tests");
-    d.createDirectory();
-    return d;
+    return testdir::root();
 }
 
 // IR "impulso": 1 campione a 1.0 seguito da 511 zeri, 48 kHz mono.

@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "TestDir.h"
 #include "preset/Preset.h"
 
 namespace
@@ -10,7 +11,7 @@ juce::var webPreset()
 
 juce::File emptyLibrary()
 {
-    auto d = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("pedallab_tests/empty_library");
+    auto d = testdir::root().getChildFile("empty_library");
     d.deleteRecursively();
     d.createDirectory();
     return d;

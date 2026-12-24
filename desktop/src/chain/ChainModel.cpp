@@ -163,6 +163,20 @@ std::set<int> connectedSlots(const Chain& c)
 
 bool reachesOutput(const Chain& c) { return reach(c, kIn, true).count(kOut) > 0; }
 
+std::set<int> monoSummed(const Chain& c)
+{
+    auto order = c.blocks;
+    std::stable_sort(order.begin(), order.end(), [](const Block& a, const Block& b) { return a.col < b.col; });
+    std::set<int> stereo, summed;
+    for (const auto& b : order)
+    {
+        const bool in = std::any_of(c.links.begin(), c.links.end(), [&](const Link& l) { return l.to == b.slot && stereo.count(l.from); });
+        if (b.type == "nam" && in) summed.insert(b.slot);
+        else if (in || b.type == "rvb") stereo.insert(b.slot);
+    }
+    return summed;
+}
+
 bool isSinglePath(const Chain& c)
 {
     std::map<int, int> outs, ins;

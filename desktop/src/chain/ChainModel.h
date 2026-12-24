@@ -75,6 +75,8 @@ juce::StringArray sanitize(Chain&);
 // Posti dei pedali che stanno su un percorso dall'ingresso all'uscita.
 std::set<int> connectedSlots(const Chain&);
 bool reachesOutput(const Chain&);
+// NAM che ricevono un segnale già stereo (dopo un riverbero): lo sommano a mono.
+std::set<int> monoSummed(const Chain&);
 // Un solo percorso e nessun pedale scollegato: si può passare in Fila senza perdere niente.
 bool isSinglePath(const Chain&);
 // Il percorso più in alto, come Fila.

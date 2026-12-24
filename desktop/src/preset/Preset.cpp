@@ -27,7 +27,7 @@ juce::String missingName(const juce::String& path)
 {
     if (path.isEmpty()) return {};
     if (juce::File::isAbsolutePath(path) && juce::File(path).existsAsFile()) return {};
-    return path.fromLastOccurrenceOf("/", false, false).fromLastOccurrenceOf("\\", false, false);
+    return fileNameOf(path);
 }
 
 struct WebBlock

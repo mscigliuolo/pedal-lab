@@ -4,33 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pedal Lab</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div class="brand"><h1>PEDAL <span>LAB</span></h1><small>desktop</small></div>
+  <h1>PEDAL <span>LAB</span></h1>
+  <button id="preset" class="screen" title="Apri l'elenco dei preset">
+    <small id="preset-where"></small>
+    <b id="preset-name"></b>
+  </button>
   <div class="tools">
-    <button id="btn-load-preset">Apri preset</button>
-    <button id="btn-save-preset">Salva preset</button>
-    <button id="btn-load-nam">Carica NAM</button>
-    <button id="btn-load-ir">Carica IR</button>
-    <button id="btn-audio" hidden>Impostazioni audio</button>
+    <button id="btn-save" title="Salva (Ctrl+S)">Salva</button>
+    <button id="btn-undo" title="Annulla l'ultima modifica alla catena (Ctrl+Z)">Annulla</button>
+    <div class="switch" role="group" aria-label="Vista">
+      <button id="mode-row">Fila</button><button id="mode-grid">Griglia</button>
+    </div>
+    <button id="btn-more" aria-haspopup="dialog">Altro</button>
   </div>
   <div class="meters">
     <label>IN <meter id="m-in" min="0" max="1" low="0.5" high="0.89" optimum="0.3"></meter></label>
     <label>OUT <meter id="m-out" min="0" max="1" low="0.5" high="0.89" optimum="0.3"></meter></label>
-    <span class="lcd" id="latency">— ms</span>
+    <span id="cpu" title="Quanto lavora il processore per il suono">CPU 0%</span>
   </div>
 </header>
 <main>
-  <section id="warnings"></section>
-  <section class="files">
-    <div><span>NAM</span> <output class="lcd" id="nam-file">nessun modello</output></div>
-    <div><span>IR</span> <output class="lcd" id="ir-file">nessuna IR</output></div>
-  </section>
-  <section class="chain" id="chain"></section>
-  <section class="panel" id="panel"></section>
+  <section id="notices" aria-live="polite"></section>
+  <section id="stage" aria-label="Catena"></section>
+  <section id="panel" aria-label="Regolazioni"></section>
 </main>
+<div id="toasts" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

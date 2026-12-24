@@ -1,10 +1,9 @@
 // pedallab-render <input.wav> <preset.json> <output.wav> [--library <cartella>]
 // Elabora un WAV con la catena di Pedal Lab e scrive un WAV stereo a 24 bit alla stessa frequenza.
 // Codici di uscita: 0 ok, 2 argomenti errati, 3 ingresso illeggibile, 4 preset non valido, 5 scrittura fallita.
-#include <chrono>
 #include <iostream>
-#include <thread>
-#include "dsp/SignalChain.h"
+#include <juce_audio_formats/juce_audio_formats.h>
+#include "chain/ChainEngine.h"
 #include "preset/Preset.h"
 
 namespace
@@ -17,18 +16,6 @@ int usage()
 {
     std::cerr << "uso: pedallab-render <input.wav> <preset.json> <output.wav> [--library <cartella>]\n";
     return 2;
-}
-
-// La convoluzione carica l'IR in modo asincrono: elabora silenzio finché il cambio è avvenuto.
-void settle(SignalChain& chain)
-{
-    std::vector<float> in(kBlock, 0.0f), l(kBlock), r(kBlock);
-    for (int i = 0; i < 100; ++i)
-    {
-        chain.process(in.data(), l.data(), r.data(), kBlock);
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    }
-    chain.reset();
 }
 } // namespace
 
@@ -73,24 +60,17 @@ int main(int argc, char* argv[])
     for (const auto& b : report.unsupportedBlocks) warn("blocco non supportato: " + b);
     for (const auto& f : report.missingFiles) warn("file non trovato: " + f);
 
-    SignalChain chain;
-    chain.prepare(rate, kBlock);
-    auto params = ChainParams::defaults();
-    for (const auto& [id, v] : report.preset.params) params.set(id, v);
-    chain.setParams(params);
+    for (const auto& w : report.warnings) warn(w);
+    if (!reachesOutput(report.chain)) warn(juce::String::fromUTF8("nessun percorso arriva all'uscita: il file sarà muto"));
 
-    if (report.preset.namPath.isNotEmpty() && juce::File(report.preset.namPath).existsAsFile())
-    {
-        const auto r = chain.nam().load(juce::File(report.preset.namPath));
-        if (!r.ok) warn(r.message);
-        else if (auto w = chain.nam().sampleRateWarning(rate); w.isNotEmpty()) warn(w);
-    }
-    if (report.preset.irPath.isNotEmpty() && juce::File(report.preset.irPath).existsAsFile())
-    {
-        const auto r = chain.ir().load(juce::File(report.preset.irPath));
-        if (!r.ok) warn(r.message);
-        else settle(chain);
-    }
+    ChainEngine chain;
+    chain.setSlotValues(report.chain);
+    for (const auto& issue : chain.setChain(report.chain))
+        if (!issue.missing) warn(issue.message); // i file mancanti sono già in report.missingFiles
+    chain.prepare(rate, kBlock);
+    chain.setGains(report.chain.inGain, report.chain.outGain);
+    for (const auto& b : report.chain.blocks)
+        if (const auto w = chain.info(b.slot).warning; w.isNotEmpty()) warn(w);
 
     // Ingresso mono: media dei canali.
     std::vector<float> mono((size_t) len, 0.0f);

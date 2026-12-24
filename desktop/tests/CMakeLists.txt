@@ -1,5 +1,7 @@
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp)
 add_executable(pedallab_tests ${TEST_SOURCES}
+  ${CMAKE_CURRENT_SOURCE_DIR}/legacy/SignalChain.cpp # catena v1: riferimento per i confronti
+  ${CMAKE_CURRENT_SOURCE_DIR}/legacy/ChainParams.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/plugin/PluginProcessor.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/EditorStub.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/plugin/Bridge.cpp)
@@ -7,6 +9,9 @@ target_link_libraries(pedallab_tests PRIVATE pedallab_core Catch2::Catch2WithMai
 target_compile_definitions(pedallab_tests PRIVATE
   PEDALLAB_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
   PEDALLAB_NAM_MODELS="${NAM_EXAMPLE_MODELS_DIR}")
+if(MSVC)
+  target_compile_options(pedallab_tests PRIVATE /MP4)
+endif()
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 catch_discover_tests(pedallab_tests)
 
