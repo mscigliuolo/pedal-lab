@@ -98,3 +98,9 @@ Grafica: Ruling: il corpo di ogni pedale è un'immagine creata una volta sola; s
 Grafica: Ruling: in Fila i pedali sono grandi e la pedaliera scorre di lato; in Griglia e negli elenchi c'è la versione piccola senza scritte.
 Grafica: Ruling: in Fila si accende e spegne anche con un clic sull'interruttore disegnato; il doppio clic resta.
 Grafica: minor (deferred): l'apertura della finestra impiega circa un secondo in più per creare le superfici.
+
+## Aggiornamenti 0.6.0 (2026-12-24)
+Aggiornamenti: Ruling: tasto Altro → Aggiornamenti (richiesta dell'utente), solo nell'app: nel plugin l'installer non potrebbe sostituire il VST3 in uso. L'app si collega a GitHub solo quando si apre quella finestra.
+Aggiornamenti: Ruling: l'indirizzo del download si costruisce dal tag, mai da un link letto nella risposta; il file si apre solo se dimensione e SHA-256 coincidono con quelli della Release.
+Aggiornamenti: Ruling: ogni Release usa il tag `vX.Y.Z`, contiene `PedalLab-Setup.exe` e non è segnata come pre-release, altrimenti l'app e il link "latest" non la trovano.
+Aggiornamenti: provato nell'app vera con un finto GitHub locale (versione uguale, nuova, file alterato, annullamento, errori 403 e 404, avvio dell'installer).

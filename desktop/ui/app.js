@@ -746,7 +746,8 @@ async function more() {
     h("button", { onclick: () => close("saveas") }, "Salva in un altro spazio"),
     h("button", { onclick: () => close("import") }, "Importa un preset da file"),
     h("button", { onclick: () => close("export") }, "Esporta questa catena in un file"),
-    api.has("openAudioSettings") && h("button", { onclick: () => close("audio") }, "Impostazioni audio")),
+    api.has("openAudioSettings") && h("button", { onclick: () => close("audio") }, "Impostazioni audio"),
+    api.has("checkUpdates") && h("button", { onclick: () => close("updates") }, "Aggiornamenti")),
     h("p", {}, "Tasti: Canc elimina il pedale, Alt + frecce lo sposta, Ctrl+Z annulla, Ctrl+S salva."),
     h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"))]);
   if (what === "new") open("newChain");
@@ -754,6 +755,37 @@ async function more() {
   if (what === "import") open("chooseAndLoadPreset");
   if (what === "export") { const r = await change("chooseAndSavePreset", state.name); if (r.ok) toast("ok", "Catena esportata"); }
   if (what === "audio") api.invoke("openAudioSettings");
+  if (what === "updates") updates();
+}
+
+// Cerca una versione nuova solo quando lo chiede l'utente.
+async function updates() {
+  const go = await openDialog(".small", (close) => {
+    const body = h("div", { "aria-live": "polite" }, h("p", {}, "Cerco l'ultima versione…"));
+    const actions = h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"));
+    api.invoke("checkUpdates").then((r) => {
+      if (!r.ok) return body.replaceChildren(h("p", {}, `Hai la versione ${r.current}.`), h("p", {}, `Non posso cercare aggiornamenti: ${r.error}.`));
+      if (!r.newer) return body.replaceChildren(h("p", {}, `Hai la versione ${r.current}: è la più recente.`));
+      body.replaceChildren(h("p", {}, `C'è la versione ${r.version}. Tu hai la ${r.current}.`), r.notes && h("div.notes", { tabindex: 0 }, r.notes),
+        h("p", {}, `L'app scarica l'installer (${r.megabytes} MB), poi si chiude e parte l'installazione. I tuoi suoni restano al loro posto.`));
+      actions.append(h("button.main", { onclick: () => close(true) }, "Aggiorna ora"));
+    });
+    return [h("h2", {}, "Aggiornamenti"), body, actions];
+  });
+  if (!go || !(await leave())) return;
+  let finished = false;
+  await openDialog(".small", (close) => {
+    const text = h("p", { role: "status" }, "Scarico l'aggiornamento…"), bar = h("progress", { max: 100, value: 0, "aria-label": "Download" });
+    onProgress = (percent) => { bar.value = percent; if (percent === 100) text.textContent = "Controllo il file e avvio l'installazione…"; };
+    api.invoke("installUpdate").then((r) => {
+      finished = true;
+      onProgress = null;
+      close();
+      if (!r.ok) toast("err", `Aggiornamento non riuscito: ${r.error}.`);
+    });
+    return [h("h2", {}, "Aggiornamenti"), text, bar, h("div.actions", {}, h("button", { onclick: () => close() }, "Annulla"))];
+  });
+  if (!finished) api.invoke("cancelUpdate"); // chiuso con Annulla, Esc o un clic fuori
 }
 
 async function setMode(mode) {
@@ -790,7 +822,7 @@ function keys(e) {
 }
 
 // ---- Avvio ----
-let cpu = 0, cpuWarned = false;
+let cpu = 0, cpuWarned = false, onProgress = null;
 function onEvent(event, data) {
   if (event === "levels") {
     $("#m-in").value = data.in;
@@ -800,6 +832,8 @@ function onEvent(event, data) {
     $("#cpu").classList.toggle("hot", cpu > 0.7);
     if (cpu > 0.7 && !cpuWarned) toast("err", "Il computer fatica a stare al passo: spegni qualche pedale o aumenta il buffer nelle impostazioni audio.");
     cpuWarned = cpu > (cpuWarned ? 0.6 : 0.7);
+  } else if (event === "updateProgress") {
+    onProgress?.(data);
   } else if (event === "stateChanged") {
     if (state && data.revision !== state.revision) refresh();
   } else if (event === "paramChanged" && state) {

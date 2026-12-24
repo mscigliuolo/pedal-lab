@@ -135,6 +135,8 @@ dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 4px;font:600 18px/1.2 var(--f-label)}
 dialog h3{margin:18px 0 8px;font:600 14px/1.2 var(--f-label);color:var(--accent)}
 dialog p{margin:6px 0;color:var(--muted)}
+dialog .notes{white-space:pre-line;max-height:30vh;overflow:auto;margin:10px 0;padding:10px 12px;border:1px solid var(--line-hi);border-radius:8px;overflow-wrap:anywhere}
+dialog progress{width:100%;margin:10px 0;accent-color:var(--accent)}
 dialog input[type=text]{width:100%;margin-top:8px}
 .actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
 .menu{display:grid;gap:8px;margin-top:12px}.menu button{text-align:left;padding:12px}

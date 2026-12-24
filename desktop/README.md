@@ -1,4 +1,4 @@
-# Pedal Lab Desktop (beta 0.5.0)
+# Pedal Lab Desktop (beta 0.6.0)
 
 App Windows (più plugin VST3) che elabora la chitarra in tempo reale:
 
@@ -29,6 +29,12 @@ Avvia `PedalLab-Setup.exe`. L'installer non è firmato, quindi Windows può most
 - controlla che ci sia **Microsoft Edge WebView2 Runtime**, che serve all'interfaccia. Su Windows 11 c'è quasi sempre. Se manca, ti porta alla pagina ufficiale Microsoft per scaricarlo.
 
 Le tue catture vanno in `Documenti\Pedal Lab\catture\nam` (file `.nam`) e `Documenti\Pedal Lab\catture\ir` (file `.wav`). È la cartella che l'app apre di default ed è dove cerca i file quando importi un preset di Pedal Lab web.
+
+## Aggiornare
+
+Nell'app apri **Altro → Aggiornamenti**. Se c'è una versione nuova vedi le novità e il tasto **Aggiorna ora**: l'app scarica l'installer da questo repository, controlla che sia identico a quello pubblicato (SHA-256), si chiude e avvia l'installazione. Prima chiudi la DAW, se usi il plugin. I tuoi suoni e le catture non vengono toccati.
+
+L'app si collega a GitHub solo quando apri quella finestra. In alternativa scarica a mano l'ultimo `PedalLab-Setup.exe`.
 
 ## Usare l'app
 
