@@ -1,4 +1,4 @@
-# Pedal Lab Desktop (beta 0.3.0)
+# Pedal Lab Desktop (beta 0.4.0)
 
 App Windows (più plugin VST3) che elabora la chitarra in tempo reale:
 
@@ -17,7 +17,7 @@ I pedali sono 23:
 
 Con Ampli e Cassa si suona subito, senza file. Per il suono di un ampli vero carica una cattura NAM e una IR.
 
-Ci sono 8 catene pronte e 32 spazi per salvare le tue. L'app apre anche i preset della versione 0.1 e quelli esportati da Pedal Lab web.
+Ci sono 23 catene pronte e 32 spazi per salvare le tue. 15 sono per genere (blues, rock, metal, funk, country, jazz, reggae, surf…) e suonano senza file; le altre 8 sono pensate per le tue catture NAM e IR. Il tasto "i" di ognuna spiega perché suona così. L'app apre anche i preset della versione 0.1 e quelli esportati da Pedal Lab web.
 
 ## Installare
 

@@ -263,7 +263,7 @@ juce::var Bridge::listPresets() const
     juce::Array<juce::var> factory, slots;
     int i = 0;
     for (const auto& f : factoryPresets())
-        factory.add(obj({ { "index", ++i }, { "name", f.name }, { "about", f.about }, { "mode", f.chain.grid ? "grid" : "row" } }));
+        factory.add(obj({ { "index", ++i }, { "name", f.name }, { "about", f.about }, { "group", f.group }, { "why", strings(f.why) }, { "tip", f.tip }, { "mode", f.chain.grid ? "grid" : "row" } }));
     for (int n = 1; n <= PresetLibrary::count; ++n)
     {
         const auto e = proc.library.entry(n);

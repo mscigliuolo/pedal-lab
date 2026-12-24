@@ -559,6 +559,12 @@ function showHelp(help, type) {
     part("Attenzione", h("p", {}, help.care)),
     h("div.actions", {}, h("button", { autofocus: true, onclick: () => close() }, "Chiudi"))]);
 }
+// Perché una catena pronta suona così.
+const chainHelp = (f) => openDialog(".help", (close) => [
+  h("h2", {}, f.name), h("p", {}, f.about),
+  h("h3", {}, "Perché suona così"), h("ul", {}, f.why.map((w) => { const [who, ...rest] = w.split(": "); return h("li", {}, rest.length ? [h("b", {}, `${who}: `), rest.join(": ")] : w); })),
+  h("h3", {}, "Prova tu"), h("p", {}, f.tip),
+  h("div.actions", {}, h("button", { onclick: () => close() }, "Chiudi"), h("button.main", { autofocus: true, onclick: () => close(true) }, "Apri questa catena"))]);
 const pedalHelp = (t) => showHelp(PEDAL_HELP[t.key], t);
 
 async function guide() {
@@ -691,7 +697,9 @@ async function presets(saving = false, copying = null) {
     for (let i = 0; i < list.slots.length; i += list.perBank) banks.push(h("div.bank", {}, h("span", {}, String(i / list.perBank + 1)), list.slots.slice(i, i + list.perBank).map(slot)));
     return [
       h("h2", {}, copying ? `Dove copio "${copying.name}"?` : saving ? "Scegli uno spazio in cui salvare" : "Preset"),
-      !choosing && [h("h3", {}, "Catene pronte"), h("div.factory", {}, list.factory.map((f) => h("button", { onclick: () => close({ factory: f }) }, h("b", {}, f.name), h("span", {}, f.about), h("span.tag", {}, f.mode === "grid" ? "Griglia" : "Fila")))),
+      !choosing && [[...new Set(list.factory.map((f) => f.group))].reverse().map((group) => [h("h3", {}, group), h("div.factory", {}, list.factory.filter((f) => f.group === group).map((f) => h("div.type", {},
+        h("button", { onclick: () => close({ factory: f }) }, h("b", {}, f.name), h("span", {}, f.about), h("span.tag", {}, f.mode === "grid" ? "Griglia" : "Fila")),
+        infoButton(f.name, async () => { if (await chainHelp(f)) close({ factory: f }); }))))]),
         h("h3", {}, "I tuoi spazi")],
       h("div.banks", {}, banks),
       h("div.actions", {}, !choosing && h("button", { onclick: () => close({ save: true }) }, "Salva la catena attuale"), h("button", { onclick: () => close() }, "Chiudi"))];

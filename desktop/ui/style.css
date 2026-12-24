@@ -138,7 +138,8 @@ dialog input[type=text]{width:100%;margin-top:8px}
 .types b{align-self:end;font:600 15px/1.2 var(--f-label)}
 .types span{align-self:start;font:12px/1.35 var(--f-ui);color:var(--muted)}
 .factory{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-.factory button{text-align:left;letter-spacing:0;padding:10px 12px;display:flex;flex-direction:column;gap:4px;justify-content:flex-start}
+.factory button:not(.info){text-align:left;letter-spacing:0;padding:10px 12px;display:flex;flex-direction:column;gap:4px;justify-content:flex-start}
+.factory .type button:not(.info){padding-right:44px}
 .factory b,.slot b{font:600 14px/1.25 var(--f-label)}
 .factory span{font:12px/1.35 var(--f-ui);color:var(--muted)}
 .tag{font:11px/1.2 var(--f-ui)!important;color:var(--accent)!important}
@@ -163,7 +164,7 @@ dialog.help{width:min(620px,calc(100vw - 24px));line-height:1.5}
 .help h3{margin:14px 0 4px}
 .help p,.help li,.help dd{color:var(--text)}
 .help p{margin:0 0 8px}
-.help ol{margin:0;padding-left:22px}.help li{margin:3px 0}
+.help ol,.help ul{margin:0;padding-left:22px}.help li{margin:3px 0}
 .help dl{margin:0;display:grid;grid-template-columns:minmax(90px,max-content) 1fr;gap:6px 14px}
 .help dt{max-width:190px;color:var(--lcd-text)}.help dd{margin:0}
 .help details{border-bottom:1px solid var(--line);padding:8px 0}

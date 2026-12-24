@@ -85,3 +85,9 @@ Pedali: Ruling: distorsioni a 8 volte la frequenza, ampli a 4; il ritardo è com
 Pedali: Ruling: il compressore recupera da solo circa metà del volume tolto; i volumi di partenza sono pareggiati entro 4 dB con rumore a −18 dB.
 Pedali: Ruling: l'import web crea direttamente la catena (ordine, doppioni, pedali spenti). Prima un preset web diventava sempre la catena fissa di sei pedali.
 Pedali: minor (deferred): varianti di delay e riverbero, pre-delay, tono del riverbero e livello dell'IR dei preset web sono ignorati senza avviso.
+
+## Catene per genere 0.4.0 (2026-12-24)
+Catene: Ruling: 15 catene per genere con Ampli e Cassa interni, senza nomi di musicisti o band (nomi e marchi sono tutelati).
+Catene: Ruling: le nuove catene stanno in fondo all'elenco, così i numeri delle prime 8 non cambiano; l'interfaccia mostra prima i generi.
+Catene: Ruling: volumi pareggiati a circa −20 dB con rumore a −18 dB, come le altre; un pedale spento apposta va spiegato nel testo (c'è un test).
+Catene: minor (deferred): suoni regolati con le misure, da riascoltare con una chitarra vera.

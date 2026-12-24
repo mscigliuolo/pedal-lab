@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "preset/FactoryPresets.h"
 #include "TestDir.h"
 #include "TestSignals.h"
 #include "plugin/Bridge.h"
@@ -66,7 +67,7 @@ TEST_CASE("bridge: wrong arguments are refused without side effects")
                            a.call("setGain", "su", 1), a.call("setGain", "in", "x"), a.call("nonEsiste"), a.call("addBlock", "laser", 0, 0),
                            a.call("addBlock"), a.call("removeBlock", 24), a.call("removeBlock", "in"), a.call("moveBlock", 0, 0, 0),
                            a.call("connect", "in", "out"), a.call("setMode", "cerchio"), a.call("setLinkGain", "in", 1, "x"),
-                           a.call("loadFactory", 0), a.call("loadFactory", 9), a.call("loadSlot", 0), a.call("loadSlot", 33),
+                           a.call("loadFactory", 0), a.call("loadFactory", (int) factoryPresets().size() + 1), a.call("loadSlot", 0), a.call("loadSlot", 33),
                            a.call("saveSlot", 33, "x"), a.call("copySlot", 1, 40), a.call("clearSlot", -1), a.call("undo"),
                            a.call("loadFile", 1, model().getFullPathName()) })
     {
@@ -247,13 +248,15 @@ TEST_CASE("bridge: every factory chain opens clean and makes sound")
 {
     App a;
     const auto list = a.b.call("listPresets", {})["factory"];
-    REQUIRE(list.size() == 8);
+    REQUIRE(list.size() == 23);
     a.p.prepareToPlay(48000.0, 512);
     juce::MidiBuffer midi;
-    for (int i = 1; i <= 8; ++i)
+    for (int i = 1; i <= list.size(); ++i)
     {
         INFO(list[i - 1]["name"].toString().toStdString());
-        REQUIRE(list[i - 1]["mode"].toString() == (i <= 4 ? "row" : "grid"));
+        REQUIRE(list[i - 1]["mode"].toString() == (i <= 4 || i > 8 ? "row" : "grid"));
+        REQUIRE(list[i - 1]["why"].size() >= 2);
+        REQUIRE(list[i - 1]["tip"].toString().isNotEmpty());
         REQUIRE(ok(a.call("loadFactory", i)));
         const auto s = a.state();
         REQUIRE_FALSE((bool) s["modified"]);
@@ -275,8 +278,33 @@ TEST_CASE("bridge: every factory chain opens clean and makes sound")
             peak = std::max(peak, (double) out.getMagnitude(0, 512));
         }
         const double rms = juce::Decibels::gainToDecibels(sum / 93.0);
+        INFO("volume " << rms << " picco " << peak);
         CHECK(rms > -21.5); // volumi simili fra loro: si passa da una all'altra senza salti
         CHECK(rms < -18.5);
         CHECK(peak < 1.0);
     }
+}
+
+TEST_CASE("bridge: genre chains play without files and explain their pedals")
+{
+    int genres = 0;
+    for (const auto& f : factoryPresets())
+    {
+        if (f.group != "Per genere, senza file") continue;
+        ++genres;
+        INFO(f.name);
+        juce::StringArray types;
+        for (const auto& b : f.chain.blocks)
+        {
+            types.add(b.type);
+            CHECK_FALSE(b.spec().usesFile);
+            for (size_t i = 0; i < b.spec().controls.size(); ++i)
+                CHECK(b.values[i] == clampControl(b.spec().controls[i], b.values[i]));
+        }
+        CHECK(types.indexOf("amp") >= 0);
+        CHECK(types.indexOf("cab") > types.indexOf("amp"));
+        for (const auto& b : f.chain.blocks) // un pedale spento va spiegato, altrimenti sembra un errore
+            if (!b.on) CHECK(f.why.joinIntoString("\n").contains(juce::String(b.spec().name) + juce::String::fromUTF8(": è spento")));
+    }
+    CHECK(genres == 15);
 }
